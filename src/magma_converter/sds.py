@@ -191,7 +191,6 @@ class SDS(NewTrace):
 
             self.trace.write(self.full_path, format='MSEED', encoding=encoding, **kwargs)
             self.results = self.full_path
-            print(self.results)
             print(f'✅ {self.date_str} :: {self.trace.id} completeness: {self.completeness:.2f}% ➡️ {self.full_path}')
             return True
 
