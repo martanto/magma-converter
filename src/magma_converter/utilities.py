@@ -48,7 +48,8 @@ def validate_directory_structure(directory_structure: str) -> str | ValueError:
         str | ValueError
     """
     if directory_structure not in directory_structures:
-        raise ValueError(f'{directory_structure} is not a valid archive type {directory_structures}')
+        raise ValueError(f'{directory_structure} is not a valid archive type. '
+                         f'Please chose between {directory_structures}')
     return directory_structure
 
 
@@ -63,7 +64,8 @@ def validate_dates(start_date: np.datetime64, end_date: np.datetime64) -> bool |
         True | ValueError
     """
     if (not isinstance(start_date, np.datetime64)) or (not isinstance(end_date, np.datetime64)):
-        raise ValueError(f"start_date or end_date is not set. Please set using from_date() and to_date().")
+        raise ValueError(f"start_date or end_date is not set. "
+                         f"Please set using from_date() and to_date().")
     return True
 
 
