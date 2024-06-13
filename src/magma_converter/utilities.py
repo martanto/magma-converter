@@ -84,13 +84,18 @@ def trimming_trace(stream: Stream, start_time: UTCDateTime,
     total_traces = stream.count()
     stream = remove_trace(stream)
     remaining_traces = stream.count()
+
+    if remaining_traces == 0:
+        return stream
+
     removed_traces = total_traces - remaining_traces
     percentage = remaining_traces / total_traces * 100
+
     print(f"🚮 {start_time.strftime('%Y-%m-%d')} :: {remaining_traces} remaining trace(s) "
           f"({percentage:.2f}%). {removed_traces} BAD trace(s) removed")
-    if stream.count() > 0:
-        stream.trim(starttime=start_time, endtime=end_time)
-        stream.merge(fill_value=0)
+
+    stream.trim(starttime=start_time, endtime=end_time)
+    stream.merge(fill_value=0)
     return stream
 
 
