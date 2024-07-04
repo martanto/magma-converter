@@ -32,8 +32,11 @@ def fix_channel(trace: Trace, channel: str = None) -> str:
     if channel is not None:
         return channel
 
-    if 'EHZ' == trace.stats.channel:
-        return 'EHZ'
+    if 'EH' in trace.stats.channel:
+        return trace.stats.channel
+
+    if 'HH' in trace.stats.channel:
+        return trace.stats.channel
 
     # For Ijen
     if 'BH' in trace.stats.channel:

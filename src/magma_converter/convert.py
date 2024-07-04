@@ -72,7 +72,7 @@ class Convert:
 
         channels: List[str] = [self.channel]
         if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['H*', 'EH*', 'H*']
+            channels: List[str] = ['H*', 'EH*']
 
         date_str: str = self.date_str.replace('-', '')
         date_str = f"{date_str}*"
@@ -189,6 +189,7 @@ class Convert:
                 sds: SDS = SDS(
                     output_dir=self.output_dir,
                     trace=trace,
+                    date_str=str(date_str),
                     channel=self.channel,
                     station=self.station,
                     location=self.location,
