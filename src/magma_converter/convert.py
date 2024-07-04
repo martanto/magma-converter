@@ -70,20 +70,23 @@ class Convert:
         import warnings
         warnings.filterwarnings("error")
 
-        stream: Stream = Stream()
-
-        channels: List[str] = ['H*', 'EH*', 'H*']
+        channels: List[str] = [self.channel]
+        if (self.channel == '*') or (self.channel is None):
+            channels: List[str] = ['H*', 'EH*', 'H*']
 
         date_str: str = self.date_str.replace('-', '')
         date_str = f"{date_str}*"
+        date_yyyy_mm: str = date_str[0:6]
+
+        stream: Stream = Stream()
 
         for channel in channels:
-            seismic_dir: str = os.path.join(self.input_dir, date_str, f"*{channel}*")
+            seismic_dir: str = os.path.join(self.input_dir, date_yyyy_mm, date_str, f"*{channel}*")
             try:
                 temp_stream: Stream = read(seismic_dir)
                 stream = stream + temp_stream
             except Exception as e:
-                print(f'⛔ {self.date_str} - self.sac():: {e}')
+                print(f'⛔ {self.date_str} - self.sac() with channel: {channel}:: {e}')
                 pass
 
         return stream
@@ -170,6 +173,7 @@ class Convert:
 
         Args:
             min_completeness (float): minimum completeness value. Default is 70.0%
+            **kwargs: Obspy write key arguments
 
         Returns:
             Self: Convert class
@@ -195,5 +199,8 @@ class Convert:
                     self.success.append(sds.results)
                 else:
                     self.failed.append(sds.results)
+
+        print(f"✅ Success: {len(self.success)}")
+        print(f"❌ Failure: {len(self.failed)}")
 
         return self
