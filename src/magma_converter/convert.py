@@ -79,7 +79,6 @@ class Convert:
 
         for channel in channels:
             seismic_dir: str = os.path.join(self.input_dir, date_str, f"*{channel}*")
-            print(seismic_dir)
             try:
                 temp_stream: Stream = read(seismic_dir)
                 stream = stream + temp_stream
