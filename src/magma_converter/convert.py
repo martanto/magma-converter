@@ -2,7 +2,7 @@ import os
 import numpy as np
 from datetime import timedelta
 from obspy import read, Stream, UTCDateTime
-from typing import Any, Dict, Self
+from typing import Any, Dict, List, Self
 from .sds import SDS
 from .utilities import (
     validate_dates,
@@ -59,6 +59,36 @@ class Convert:
         end_time: UTCDateTime = UTCDateTime(self.date_str) + timedelta(days=1)
         return trimming_trace(stream, start_time, end_time)
 
+    def sac(self) -> Stream:
+        """Read SAC data structure.
+
+        <earthworm_dir>/ContinuousSAC/YYYYMM/YYYYMMDD_HHMM00_MAN/<per_channel>
+
+        Returns:
+            Stream: Stream object
+        """
+        import warnings
+        warnings.filterwarnings("error")
+
+        stream: Stream = Stream()
+
+        channels: List[str] = ['H*', 'EH*', 'H*']
+
+        date_str: str = self.date_str.replace('-', '')
+        date_str = f"{date_str}*"
+
+        for channel in channels:
+            seismic_dir: str = os.path.join(self.input_dir, date_str, f"*{channel}*")
+            print(seismic_dir)
+            try:
+                temp_stream: Stream = read(seismic_dir)
+                stream = stream + temp_stream
+            except Exception as e:
+                print(f'⛔ {self.date_str} - self.sac():: {e}')
+                pass
+
+        return stream
+
     def seisan(self) -> Stream:
         """Read seisan data structure.
 
@@ -92,6 +122,10 @@ class Convert:
 
         if self.directory_structure in ['ibu', 'seisan']:
             stream = self.seisan()
+            print(f"👍 {date_str} :: Total {stream.count()} traces found.")
+
+        if self.directory_structure in ['bromo', 'sac']:
+            stream = self.sac()
             print(f"👍 {date_str} :: Total {stream.count()} traces found.")
 
         return self.merged(stream)

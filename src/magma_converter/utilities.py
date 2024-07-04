@@ -10,6 +10,8 @@ directory_structures: Tuple = (
     'seisan',
     'ibu',
     'ruang',
+    'sac',
+    'bromo',
 )
 
 
