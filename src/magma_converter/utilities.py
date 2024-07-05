@@ -3,8 +3,7 @@ import numpy as np
 from pathlib import Path
 from typing import Tuple
 from obspy import Stream, UTCDateTime
-from datetime import datetime
-
+from datetime import date, datetime
 
 directory_structures: Tuple = (
     'seisan',
@@ -12,6 +11,7 @@ directory_structures: Tuple = (
     'ruang',
     'sac',
     'bromo',
+    'tambora',
 )
 
 
@@ -53,6 +53,22 @@ def validate_directory_structure(directory_structure: str) -> str | ValueError:
         raise ValueError(f'{directory_structure} is not a valid archive type. '
                          f'Please chose between {directory_structures}')
     return directory_structure
+
+
+def validate_date(date_str: str) -> bool | Exception:
+    """Validating date format.
+
+    Args:
+        date_str (str): Date format.
+
+    Returns:
+        True or raise an Exception.
+    """
+    try:
+        date.fromisoformat(date_str)
+        return True
+    except ValueError:
+        raise ValueError("⛔ Incorrect date format, should be yyyy-mm-dd")
 
 
 def validate_dates(start_date: np.datetime64, end_date: np.datetime64) -> bool | ValueError:
