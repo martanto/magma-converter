@@ -61,6 +61,15 @@ class Convert:
         return self
 
     def between_dates(self, start_date: str, end_date: str) -> Self:
+        """Convert seismic between two range of dates.
+
+        Args:
+            start_date (str): start date in yyyy-mm-dd
+            end_date (str): end date in yyyy-mm-dd
+
+        Returns:
+            Self
+        """
         dates = pd.date_range(start_date, end_date)
 
         for _date in dates:
@@ -82,20 +91,22 @@ class Convert:
         min_completeness = self.min_completeness
         stream = self.search(date_str)
         for trace in stream:
-            sds: SDS = SDS(
-                output_dir=self.output_dir,
-                trace=trace,
-                date_str=date_str,
-                channel=self.channel,
-                station=self.station,
-                location=self.location,
-                network=self.network,
-            )
 
-            if sds.save(min_completeness=min_completeness, **kwargs):
-                self.success.append(sds.results)
-            else:
-                self.failed.append(sds.results)
+            if trace.stats.channel[0] not in ['M', 'O']:
+                sds: SDS = SDS(
+                    output_dir=self.output_dir,
+                    trace=trace,
+                    date_str=date_str,
+                    channel=self.channel,
+                    station=self.station,
+                    location=self.location,
+                    network=self.network,
+                )
+
+                if sds.save(min_completeness=min_completeness, **kwargs):
+                    self.success.append(sds.results)
+                else:
+                    self.failed.append(sds.results)
 
     def merged(self, stream: Stream, date_str: str) -> Stream:
         """Merging seismic data into daily seismic data.
