@@ -1,7 +1,7 @@
 import os
-from datetime import timedelta
-
 import pandas as pd
+
+from datetime import datetime, timedelta
 from obspy import read, Stream, UTCDateTime
 from typing import Any, Dict, List, Self
 from .sds import SDS
@@ -95,6 +95,7 @@ class Convert:
             if trace.stats.channel[0] not in ['M', 'O']:
                 sds: SDS = SDS(
                     output_dir=self.output_dir,
+                    directory_structure=self.directory_structure,
                     trace=trace,
                     date_str=date_str,
                     channel=self.channel,
@@ -127,6 +128,9 @@ class Convert:
 
         <earthworm_dir>/ContinuousSAC/YYYYMM/YYYYMMDD_HHMM00_MAN/<per_channel>
 
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
         Returns:
             Stream: Stream object
         """
@@ -157,6 +161,9 @@ class Convert:
     def seisan(self, date_str: str) -> Stream:
         """Read seisan data structure.
 
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
         Returns:
             Stream: Stream object
         """
@@ -174,8 +181,54 @@ class Convert:
             print(f'⛔ {date_str} - self.seisan():: {e}')
             return Stream()
 
+    def ijen(self, date_str: str) -> Stream:
+        """Read Ijen seismic directory
+
+        <seismic_dir>/YYYY/YYYYMMDD/Set00/<per_channel>
+
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        input_dir = self.input_dir
+        stream = Stream()
+
+        current_day_obj = datetime.strptime(date_str, '%Y-%m-%d')
+        current_year: str = current_day_obj.strftime('%Y')
+        current_yyyymmdd: str = current_day_obj.strftime('%Y%m%d')
+
+        seismic_dir: str = os.path.join(input_dir, current_year, current_yyyymmdd)
+
+        if os.path.exists(seismic_dir):
+            try:
+                current_dir: str = os.path.join(seismic_dir, '*', '{}*'.format(date_str))
+                stream: Stream = read(current_dir)
+            except Exception as e:
+                print(f'⛔ {date_str} - self.ijen():: {e}')
+                return stream
+
+        if stream.count() > 0:
+            next_day_obj = current_day_obj + timedelta(days=1)
+            next_day_year: str = next_day_obj.strftime('%Y')
+            next_day_yyyymmdd: str = next_day_obj.strftime('%Y%m%d')
+
+            try:
+                next_dir: str = os.path.join(input_dir, next_day_year, next_day_yyyymmdd,
+                                             '*', '{}-2350-*'.format(date_str))
+                next_stream = read(next_dir)
+                stream: Stream = stream + next_stream
+            except:
+                return stream
+
+        return stream
+
     def search(self, date_str: str) -> Stream:
         """Search seismic data structure.
+
+        Args:
+            date_str (str): Date format in yyyy-mm-d
 
         Returns:
             Stream: Stream object
@@ -183,13 +236,16 @@ class Convert:
         stream: Stream = Stream()
         directory_structure: str = self.directory_structure
 
-        if directory_structure in ['ibu', 'tambora', 'seisan']:
-            stream = self.seisan(date_str)
-            print(f"👍 {date_str} :: Total {stream.count()} traces found.")
+        if directory_structure in ['ijen']:
+            stream = self.ijen(date_str)
 
-        if directory_structure in ['bromo', 'sac']:
+        if directory_structure in ['seisan', 'ibu', 'tambora']:
+            stream = self.seisan(date_str)
+
+        if directory_structure in ['sac', 'bromo']:
             stream = self.sac(date_str)
-            print(f"👍 {date_str} :: Total {stream.count()} traces found.")
+
+        print(f"👍 {date_str} :: Total {stream.count()} traces found.")
 
         return self.merged(stream, date_str)
 

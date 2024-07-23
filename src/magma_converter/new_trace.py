@@ -19,12 +19,13 @@ def fix_station(trace: Trace, station: str = None) -> str:
         return trace.stats.station
 
 
-def fix_channel(trace: Trace, channel: str = None) -> str:
+def fix_channel(trace: Trace, channel: str = None, directory_structure: str = None) -> str:
     """Get name and fix channel name.
 
     Args:
         trace (Trace): Trace to fix.
         channel (str): Channel name.
+        directory_structure (str): Directory structure.
 
     Returns:
         str: Fixed channel name.
@@ -32,15 +33,18 @@ def fix_channel(trace: Trace, channel: str = None) -> str:
     if channel is not None:
         return channel
 
-    if 'EH' in trace.stats.channel:
-        return trace.stats.channel
+    if len(trace.stats.channel) == 3:
+        if 'EH' in trace.stats.channel:
+            return trace.stats.channel
 
-    if 'HH' in trace.stats.channel:
-        return trace.stats.channel
+        if 'HH' in trace.stats.channel:
+            return trace.stats.channel
 
     # For Ijen
-    if 'BH' in trace.stats.channel:
-        return 'BH{}'.format(trace.stats.location)
+    if directory_structure == 'ijen':
+        if 'BH' in trace.stats.channel:
+            return 'BH{}'.format(trace.stats.location)
+        return trace.stats.channel+trace.stats.location
 
     if 'Z' in trace.stats.location:
         return 'EHZ'
@@ -57,10 +61,11 @@ def fix_channel(trace: Trace, channel: str = None) -> str:
 
 
 class NewTrace:
-    def __init__(self, trace: Trace, station: str = None,
+    def __init__(self, trace: Trace, directory_structure: str = None, station: str = None,
                  channel: str = None, network: str = 'VG', location: str = '00'):
+        self.directory_structure = directory_structure
         self.station = fix_station(trace, station).upper()
-        self.channel = fix_channel(trace, channel).upper()
+        self.channel = fix_channel(trace, channel, directory_structure).upper()
         self.network = network.upper()
         self.location = location.upper()
         self.trace = self.new_trace(trace)

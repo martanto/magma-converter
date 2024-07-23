@@ -7,10 +7,11 @@ from datetime import date, datetime
 
 directory_structures: Tuple = (
     'seisan',
-    'ibu',
-    'ruang',
     'sac',
     'bromo',
+    'ibu',
+    'ijen',
+    'ruang',
     'tambora',
 )
 

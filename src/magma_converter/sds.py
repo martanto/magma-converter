@@ -33,15 +33,17 @@ class SDS(NewTrace):
     Additional data type flags may be used for extended structure definition
     """
 
-    def __init__(self, trace: Trace, output_dir: str = None, date_str: str = None,
-                 station: str = None, channel: str = None, network: str = 'VG', location: str = '00'):
+    def __init__(self, trace: Trace, directory_structure: str = None,
+                 output_dir: str = None, date_str: str = None, station: str = None,
+                 channel: str = None, network: str = 'VG', location: str = '00'):
 
         channel = None if channel == '*' else channel
         station = None if station == '*' else station
         location = '00' if location == '*' else location
         network = 'VG' if network == '*' else network
 
-        super().__init__(trace, station=station, channel=channel,
+        super().__init__(trace, directory_structure = directory_structure,
+                         station=station, channel=channel,
                          network=network, location=location)
 
         self._results = None
