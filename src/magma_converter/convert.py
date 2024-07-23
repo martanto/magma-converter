@@ -10,12 +10,13 @@ from .utilities import (
     validate_directory_structure,
     trimming_trace
 )
+from .database import *
 
 
 class Convert:
     def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
                  min_completeness: float = 70, station: str = '*', channel: str = '*',
-                 location: str = '*', output_directory: str = None):
+                 location: str = '*', output_directory: str = None, save_to_database: bool = True,):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -27,6 +28,7 @@ class Convert:
             station (str): input station name
             channel (str): input channel name
             location (str): input location name
+            save_to_database (bool, optional): if to save to database. Defaults to True.
         """
         self.input_dir = input_dir
         self.directory_structure = validate_directory_structure(directory_structure)
@@ -46,6 +48,13 @@ class Convert:
         self.min_completeness: float = min_completeness
         self.success: list[Dict[str, Any]] = []
         self.failed: list[Dict[str, Any]] = []
+
+        self.save_to_database = save_to_database
+        if save_to_database is True:
+            db.connect(reuse_if_open=True)
+            db.create_tables([Station, Sds])
+            db.close()
+
 
     def one_day(self, date_str: str) -> Self:
         """Convert one day of data.
@@ -106,6 +115,8 @@ class Convert:
 
                 if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
+                    if self.save_to_database is True:
+                        pass
                 else:
                     self.failed.append(sds.results)
 

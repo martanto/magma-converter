@@ -159,8 +159,7 @@ class SDS(NewTrace):
         """
         self._results: dict[str, Any] = dict(
             trace_id=self.trace.id,
-            start_date=self.trace.stats.starttime.strftime('%Y-%m-%d'),
-            end_date=self.trace.stats.endtime.strftime('%Y-%m-%d'),
+            date=self.trace.stats.starttime.strftime('%Y-%m-%d'),
             start_time=self.trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
             end_time=self.trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),
             sampling_rate=self.trace.stats.sampling_rate,

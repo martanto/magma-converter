@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name =  "magma-converter"
-version = "1.0.7"
+version = "1.1.0"
 authors = [
     {name = "Martanto", email = "martanto@live.com"},
     {name = "Devy Kamil Syahbana", email = "devy.syahbana@gmail.com"},
@@ -21,6 +21,7 @@ dependencies = [
     "pandas",
     "numpy",
     "matplotlib",
+    "peewee",
 ]
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -37,6 +38,7 @@ base = [
     "pandas",
     "numpy",
     "matplotlib",
+    "peewee",
 ]
 
 [project.urls]
