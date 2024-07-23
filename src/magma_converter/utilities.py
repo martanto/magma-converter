@@ -8,6 +8,9 @@ from datetime import date, datetime
 directory_structures: Tuple = (
     'seisan',
     'sac',
+    'krakatau',
+    'anak krakatau'
+    'anak-krakatau'
     'bromo',
     'ibu',
     'ijen',

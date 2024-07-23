@@ -242,7 +242,8 @@ class Convert:
         if directory_structure in ['seisan', 'ibu', 'tambora']:
             stream = self.seisan(date_str)
 
-        if directory_structure in ['sac', 'bromo']:
+        if directory_structure in ['sac', 'bromo', 'krakatau',
+                                   'anak krakatau', 'anak-krakatau']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")
