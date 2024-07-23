@@ -15,7 +15,7 @@ from .utilities import (
 class Convert:
     def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
                  min_completeness: float = 70, station: str = '*', channel: str = '*',
-                 location: str = '*', output_directory: str = None,):
+                 location: str = '*', output_directory: str = None):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -104,7 +104,7 @@ class Convert:
                     network=self.network,
                 )
 
-                if sds.save(min_completeness=min_completeness, **kwargs):
+                if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
                 else:
                     self.failed.append(sds.results)
