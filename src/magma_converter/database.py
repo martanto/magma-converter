@@ -104,8 +104,7 @@ class Database:
 
     @staticmethod
     def update_station(station: dict[str, Any]) -> int:
-        _station, created = Station.get_or_create(**station, defaults={
-            'created_at': datetime.datetime.now(tz=datetime.timezone.utc)})
+        _station, created = Station.get_or_create(**station)
 
         station_id = _station.get_id()
 
@@ -124,8 +123,7 @@ class Database:
 
     @staticmethod
     def update_sds(sds: dict[str, Any]) -> int:
-        _sds, created = Sds.get_or_create(**sds, defaults={
-            'created_at': datetime.datetime.now(tz=datetime.timezone.utc)})
+        _sds, created = Sds.get_or_create(**sds)
 
         sds_id = _sds.get_id()
 

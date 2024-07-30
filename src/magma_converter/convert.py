@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from obspy import read, Stream, UTCDateTime
 from typing import Any, Dict, List, Self
 from .sds import SDS
+from .plot import Plot
 from .utilities import (
     validate_date,
     validate_directory_structure,
@@ -16,7 +17,8 @@ from .database import *
 class Convert:
     def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
                  min_completeness: float = 70, station: str = '*', channel: str = '*',
-                 location: str = '*', output_directory: str = None, save_to_database: bool = True,):
+                 location: str = '*', output_directory: str = None, save_to_database: bool = True,
+                 plot_seismogram: bool = True, plot_type: str = 'normal',):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -29,6 +31,8 @@ class Convert:
             channel (str): input channel name
             location (str): input location name
             save_to_database (bool, optional): if to save to database. Defaults to True.
+            plot_seismogram (bool, optional): if to plot the seismogram plots. Defaults to True.
+            plot_type (str, optional): type of plot. Defaults to 'normal'.
         """
         self.input_dir = input_dir
         self.directory_structure = validate_directory_structure(directory_structure)
@@ -49,6 +53,8 @@ class Convert:
         self.success: list[Dict[str, Any]] = []
         self.failed: list[Dict[str, Any]] = []
 
+        self.dates: pd.DatetimeIndex | None = None
+
         self.save_to_database = save_to_database
         self.database: Database | None = None
         if save_to_database is True:
@@ -56,19 +62,9 @@ class Convert:
             db.create_tables([Station, Sds])
             db.close()
 
+        self.plot_seismogram = plot_seismogram
+        self.plot_type = plot_type
 
-    def one_day(self, date_str: str) -> Self:
-        """Convert one day of data.
-
-        Args:
-            date_str (str): Date format in yyyy-mm-dd
-
-        Returns:
-            Self
-        """
-        validate_date(date_str)
-        self.run(date_str)
-        return self
 
     def between_dates(self, start_date: str, end_date: str) -> Self:
         """Convert seismic between two range of dates.
@@ -80,21 +76,37 @@ class Convert:
         Returns:
             Self
         """
-        dates = pd.date_range(start_date, end_date)
+        validate_date(start_date)
+        validate_date(end_date)
 
-        for _date in dates:
+        self.dates: pd.DatetimeIndex = pd.date_range(start_date, end_date)
+
+        return self
+
+    def run(self) -> Self:
+        """Run converter.
+
+        Returns:
+            Self
+        """
+        assert isinstance(self.dates, pd.DatetimeIndex), "Please set start and end date using between_dates() method."
+
+        for _date in self.dates:
             date_str: str = _date.strftime('%Y-%m-%d')
-            self.one_day(date_str)
+            self._run(date_str)
 
+        # Save to database
         if self.save_to_database is True:
+            print(f"\n💽⌛ Update database..")
             if len(self.success) > 0:
                 self.database = Database(sds_results=self.success).update()
+                print(f"💽✅ Finish updating database!")
             else:
                 print(f"⚠️ Nothing to update in database.")
 
         return self
 
-    def run(self, date_str: str, **kwargs) -> None:
+    def _run(self, date_str: str, **kwargs) -> None:
         """Convert for specific date.
 
         Args:
@@ -122,6 +134,13 @@ class Convert:
 
                 if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
+
+                    if self.plot_seismogram is True:
+                        plot = Plot(
+                            sds=sds,
+                            plot_type=self.plot_type
+                        ).save()
+
                 else:
                     self.failed.append(sds.results)
 
