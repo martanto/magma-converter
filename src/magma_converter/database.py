@@ -56,14 +56,14 @@ class Database:
         """
         sds_results: SDS success results
             examples:
-            [{'trace_id': 'VG.INFR.00.EHZ',
+            {'trace_id': 'VG.INFR.00.EHZ',
               'date': '2018-01-01',
               'start_time': '2018-01-01 00:00:00',
               'end_time': '2018-01-01 23:59:59',
               'sampling_rate': 100.0,
               'completeness': 99.99770833333334,
               'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001'
-              }]
+              }
 
         Args:
             sds_results: SDS success results. Can be accessed through SDS `results` property
@@ -104,7 +104,8 @@ class Database:
 
     @staticmethod
     def update_station(station: dict[str, Any]) -> int:
-        _station, created = Station.get_or_create(**station)
+        _station, created = Station.get_or_create(**station, defaults={
+            'created_at': datetime.datetime.now(tz=datetime.timezone.utc)})
 
         station_id = _station.get_id()
 
@@ -116,33 +117,30 @@ class Database:
         _station.station = station['station']
         _station.location = station['location']
         _station.channel = station['channel']
+        _station.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
         _station.save()
 
         return station_id
 
     @staticmethod
     def update_sds(sds: dict[str, Any]) -> int:
-        sds_id: int = (Sds
-         .insert(
-            **sds,
-            updated_at=datetime.datetime.now(tz=datetime.timezone.utc),
-        )
-         .on_conflict(
-            conflict_target=[
-                Sds.nslc,
-                Sds.date,
-            ],
-            preserve=[
-                Sds.updated_at,
-            ],
-            update={
-                Sds.start_time: sds['start_time'],
-                Sds.end_time: sds['end_time'],
-                Sds.completeness: sds['completeness'],
-                Sds.sampling_rate: sds['sampling_rate'],
-                Sds.file_location: sds['file_location'],
-            })
-         .execute())
+        _sds, created = Sds.get_or_create(**sds, defaults={
+            'created_at': datetime.datetime.now(tz=datetime.timezone.utc)})
+
+        sds_id = _sds.get_id()
+
+        if created is True:
+            return sds_id
+
+        _sds.nslc = sds['nslc']
+        _sds.date = sds['date']
+        _sds.start_time = sds['start_time']
+        _sds.end_time = sds['end_time']
+        _sds.completeness = sds['completeness']
+        _sds.sampling_rate = sds['sampling_rate']
+        _sds.file_location = sds['file_location']
+        _sds.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
+        _sds.save()
 
         return sds_id
 
@@ -165,7 +163,6 @@ class Database:
         for sds in self.sds:
             sds_id: int = self.update_sds(sds)
             if sds_id not in self.sds_ids:
-                print(sds_id)
                 self.sds_ids.append(sds_id)
 
         return self
