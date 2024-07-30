@@ -1,4 +1,5 @@
 from playhouse.migrate import *
+from typing import Any, List, Self
 import os
 import datetime
 
@@ -8,7 +9,11 @@ def database(db_name: str = 'magma.db'):
     return os.path.join(user_dir, db_name)
 
 
-db = SqliteDatabase(database(), pragmas={'foreign_keys': 1})
+db = SqliteDatabase(database(), pragmas={
+    'foreign_keys': 1,
+    'journal_mode': 'wal',
+    'cache_size': -32 * 1000
+})
 
 
 class MagmaBaseModel(Model):
@@ -35,8 +40,8 @@ class Sds(MagmaBaseModel):
     date = DateField(index=True)
     start_time = DateTimeField(index=True, null=True)
     end_time = DateTimeField(index=True, null=True)
-    completeness = FloatField()
-    sampling_rate = FloatField()
+    completeness = DecimalField(max_digits=5, decimal_places=2, auto_round=True)
+    sampling_rate = DecimalField(max_digits=5, decimal_places=2)
     file_location = CharField()
 
     class Meta:
@@ -44,3 +49,123 @@ class Sds(MagmaBaseModel):
         indexes = (
             (('nslc', 'date'), True),
         )
+
+
+class Database:
+    def __init__(self, sds_results: List[dict[str, Any]]):
+        """
+        sds_results: SDS success results
+            examples:
+            [{'trace_id': 'VG.INFR.00.EHZ',
+              'date': '2018-01-01',
+              'start_time': '2018-01-01 00:00:00',
+              'end_time': '2018-01-01 23:59:59',
+              'sampling_rate': 100.0,
+              'completeness': 99.99770833333334,
+              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001'
+              }]
+
+        Args:
+            sds_results: SDS success results. Can be accessed through SDS `results` property
+        """
+        self.sds_results = sds_results
+        self.station_ids: List[int] = []
+        self.sds_ids: List[int] = []
+
+    @property
+    def stations(self) -> List[dict[str, Any]]:
+        _nslc: List[str] = []
+        _stations: List[dict[str, Any]] = []
+
+        for result in self.sds_results:
+            nslc = result['trace_id']
+
+            if nslc not in _nslc:
+                network, station, channel, location = nslc.split('.')
+                __stations: dict[str, Any] = {'nslc': result['trace_id'], 'network': network, 'station': station,
+                                              'channel': channel, 'location': location}
+                _nslc.append(nslc)
+                _stations.append(__stations)
+
+        return _stations
+
+    @property
+    def sds(self) -> List[dict[str, Any]]:
+        _sds: List[dict[str, Any]] = []
+
+        for result in self.sds_results:
+            __sds: dict[str, Any] = {'nslc': result['trace_id'], 'date': result['date'],
+                                     'start_time': result['start_time'], 'end_time': result['end_time'],
+                                     'completeness': result['completeness'], 'sampling_rate': result['sampling_rate'],
+                                     'file_location': result['file_location']}
+            _sds.append(__sds)
+
+        return _sds
+
+    @staticmethod
+    def update_station(station: dict[str, Any]) -> int:
+        _station, created = Station.get_or_create(**station)
+
+        station_id = _station.get_id()
+
+        if created is True:
+            return station_id
+
+        _station.nslc = station['nslc']
+        _station.network = station['network']
+        _station.station = station['station']
+        _station.location = station['location']
+        _station.channel = station['channel']
+        _station.save()
+
+        return station_id
+
+    @staticmethod
+    def update_sds(sds: dict[str, Any]) -> int:
+        sds_id: int = (Sds
+         .insert(
+            **sds,
+            updated_at=datetime.datetime.now(tz=datetime.timezone.utc),
+        )
+         .on_conflict(
+            conflict_target=[
+                Sds.nslc,
+                Sds.date,
+            ],
+            preserve=[
+                Sds.updated_at,
+            ],
+            update={
+                Sds.start_time: sds['start_time'],
+                Sds.end_time: sds['end_time'],
+                Sds.completeness: sds['completeness'],
+                Sds.sampling_rate: sds['sampling_rate'],
+                Sds.file_location: sds['file_location'],
+            })
+         .execute())
+
+        return sds_id
+
+    def update(self) -> Self:
+        """
+        Bulk update:
+        https://docs.peewee-orm.com/en/latest/peewee/querying.html#bulk-inserts
+
+        Upsert:
+        https://docs.peewee-orm.com/en/latest/peewee/querying.html#upsert
+
+        Returns:
+            Self
+        """
+        for station in self.stations:
+            station_id: int = self.update_station(station)
+            if station_id not in self.station_ids:
+                self.station_ids.append(station_id)
+
+        for sds in self.sds:
+            sds_id: int = self.update_sds(sds)
+            if sds_id not in self.sds_ids:
+                print(sds_id)
+                self.sds_ids.append(sds_id)
+
+        return self

@@ -50,6 +50,7 @@ class Convert:
         self.failed: list[Dict[str, Any]] = []
 
         self.save_to_database = save_to_database
+        self.database: Database | None = None
         if save_to_database is True:
             db.connect(reuse_if_open=True)
             db.create_tables([Station, Sds])
@@ -85,6 +86,12 @@ class Convert:
             date_str: str = _date.strftime('%Y-%m-%d')
             self.one_day(date_str)
 
+        if self.save_to_database is True:
+            if len(self.success) > 0:
+                self.database = Database(sds_results=self.success).update()
+            else:
+                print(f"⚠️ Nothing to update in database.")
+
         return self
 
     def run(self, date_str: str, **kwargs) -> None:
@@ -115,8 +122,6 @@ class Convert:
 
                 if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
-                    if self.save_to_database is True:
-                        pass
                 else:
                     self.failed.append(sds.results)
 
@@ -131,7 +136,8 @@ class Convert:
             Stream: Stream object
         """
         start_time: UTCDateTime = UTCDateTime(date_str)
-        end_time: UTCDateTime = UTCDateTime(date_str) + timedelta(days=1)
+        # end_time: UTCDateTime = UTCDateTime(date_str) + timedelta(days=1)
+        end_time: UTCDateTime = UTCDateTime(f"{date_str}T23:59:59")
         return trimming_trace(stream, start_time, end_time)
 
     def sac(self, date_str: str) -> Stream:
