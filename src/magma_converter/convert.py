@@ -178,6 +178,12 @@ class Convert:
     def seisan(self, date_str: str) -> Stream:
         """Read seisan data structure.
 
+        <earthworm_dir>/Continuous/YYYY-MM-DD-hhmm-00S.MAN__<nunber_of_channels>
+
+        Example data per 10 minutes:
+            <earthworm_dir>/Continuous/2021-12-04-1620-00S.MAN___003
+            <earthworm_dir>/Continuous/2021-12-04-1630-00S.MAN___003
+
         Args:
             date_str (str): Date format in yyyy-mm-dd
 
@@ -256,7 +262,7 @@ class Convert:
         if directory_structure in ['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in ['seisan', 'ibu', 'tambora']:
+        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang']:
             stream = self.seisan(date_str)
 
         if directory_structure in ['sac', 'bromo', 'krakatau',
