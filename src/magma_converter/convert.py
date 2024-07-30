@@ -10,12 +10,13 @@ from .utilities import (
     validate_directory_structure,
     trimming_trace
 )
+from .database import *
 
 
 class Convert:
     def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
                  min_completeness: float = 70, station: str = '*', channel: str = '*',
-                 location: str = '*', output_directory: str = None):
+                 location: str = '*', output_directory: str = None, save_to_database: bool = True,):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -27,6 +28,7 @@ class Convert:
             station (str): input station name
             channel (str): input channel name
             location (str): input location name
+            save_to_database (bool, optional): if to save to database. Defaults to True.
         """
         self.input_dir = input_dir
         self.directory_structure = validate_directory_structure(directory_structure)
@@ -46,6 +48,14 @@ class Convert:
         self.min_completeness: float = min_completeness
         self.success: list[Dict[str, Any]] = []
         self.failed: list[Dict[str, Any]] = []
+
+        self.save_to_database = save_to_database
+        self.database: Database | None = None
+        if save_to_database is True:
+            db.connect(reuse_if_open=True)
+            db.create_tables([Station, Sds])
+            db.close()
+
 
     def one_day(self, date_str: str) -> Self:
         """Convert one day of data.
@@ -75,6 +85,12 @@ class Convert:
         for _date in dates:
             date_str: str = _date.strftime('%Y-%m-%d')
             self.one_day(date_str)
+
+        if self.save_to_database is True:
+            if len(self.success) > 0:
+                self.database = Database(sds_results=self.success).update()
+            else:
+                print(f"⚠️ Nothing to update in database.")
 
         return self
 
@@ -120,7 +136,8 @@ class Convert:
             Stream: Stream object
         """
         start_time: UTCDateTime = UTCDateTime(date_str)
-        end_time: UTCDateTime = UTCDateTime(date_str) + timedelta(days=1)
+        # end_time: UTCDateTime = UTCDateTime(date_str) + timedelta(days=1)
+        end_time: UTCDateTime = UTCDateTime(f"{date_str}T23:59:59")
         return trimming_trace(stream, start_time, end_time)
 
     def sac(self, date_str: str) -> Stream:
@@ -160,6 +177,12 @@ class Convert:
 
     def seisan(self, date_str: str) -> Stream:
         """Read seisan data structure.
+
+        <earthworm_dir>/Continuous/YYYY-MM-DD-hhmm-00S.MAN__<nunber_of_channels>
+
+        Example data per 10 minutes:
+            <earthworm_dir>/Continuous/2021-12-04-1620-00S.MAN___003
+            <earthworm_dir>/Continuous/2021-12-04-1630-00S.MAN___003
 
         Args:
             date_str (str): Date format in yyyy-mm-dd
@@ -239,7 +262,7 @@ class Convert:
         if directory_structure in ['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in ['seisan', 'ibu', 'tambora']:
+        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang']:
             stream = self.seisan(date_str)
 
         if directory_structure in ['sac', 'bromo', 'krakatau',

@@ -25,3 +25,54 @@ convert = Convert(
 
 convert.between_dates(start_date, end_date)
 ```
+
+## Check converting results
+```python
+convert.success
+convert.failed
+```
+Example output for `convert.success` or `convert.failed`:
+```json
+[{'trace_id': 'VG.KRA1.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 99.7532986111111,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\KRA1\\EHZ.D\\VG.KRA1.00.EHZ.D.2018.001'},
+ {'trace_id': 'VG.KRA2.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 99.99770833333334,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\KRA2\\EHZ.D\\VG.KRA2.00.EHZ.D.2018.001'},
+ {'trace_id': 'VG.KRA3.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 99.79653935185185,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\KRA3\\EHZ.D\\VG.KRA3.00.EHZ.D.2018.001'},
+ {'trace_id': 'VG.PULO.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 98.79126157407407,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\PULO\\EHZ.D\\VG.PULO.00.EHZ.D.2018.001'},
+ {'trace_id': 'VG.SRTG.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 99.995625,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\SRTG\\EHZ.D\\VG.SRTG.00.EHZ.D.2018.001'},
+ {'trace_id': 'VG.INFR.00.EHZ',
+  'date': '2018-01-01',
+  'start_time': '2018-01-01 00:00:00',
+  'end_time': '2018-01-01 23:59:59',
+  'sampling_rate': 100.0,
+  'completeness': 99.99770833333334,
+  'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001'}]
+```
