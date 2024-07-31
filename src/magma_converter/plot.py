@@ -13,6 +13,12 @@ class Plot:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
     def __init__(self, sds: SDS, plot_type: str = 'normal'):
+        """Plot daily seismogram
+
+        Args:
+            sds: SDS object
+            plot_type: Plot type must be between 'normal', 'dayplot', 'relative', 'section'.
+        """
         assert type not in self.types, f"Plot type must be between 'normal', 'dayplot', 'relative', 'section'."
 
         self.sds: SDS = sds
@@ -32,10 +38,20 @@ class Plot:
 
     @property
     def title(self):
+        """Plot title
+
+        Returns:
+            title (str)
+        """
         return (f"{self.date} | {self.trace.id} | {self.sampling_rate} Hz | "
                 f"{self.trace.stats.npts} samples")
 
-    def thumbnail(self, seismogram) -> str:
+    def thumbnail(self, seismogram: str) -> str:
+        """Generate thumbnail of seismogram.
+
+        Args:
+            seismogram (str): Seismogram image path
+        """
         outfile = os.path.join(self.thumbnail_dir, self.filename)
 
         image = Image.open(seismogram)
@@ -49,9 +65,14 @@ class Plot:
         return outfile
 
     def save(self) -> tuple[str, str]:
+        """Save plot to file.
+
+        Returns:
+            seismogram_image_path (str), thumbnail_image_path (str)
+        """
         seismogram = os.path.join(self.output_dir, self.filename)
 
-        test = self.trace.plot(
+        self.trace.plot(
             type=self.plot_type,
             title=self.title,
             outfile=seismogram,
