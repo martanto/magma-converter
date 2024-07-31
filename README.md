@@ -21,9 +21,9 @@ convert = Convert(
     output_directory=output_dir,
     directory_structure='ijen',
     min_completeness=30, # convert to SDS if completeness of data greater than 30%
-)
+).between_dates(start_date, end_date)
 
-convert.between_dates(start_date, end_date)
+convert.run()
 ```
 
 ## Check converting results
