@@ -16,12 +16,13 @@ license = {file = "LICENSE"}
 keywords = ["seismic", "volcano", "volcanology", "convert", "sds", "seiscomp", "mseed"]
 requires-python = ">=3.10"
 dependencies = [
-    "obspy",
+    "obspy>=1.4.0",
     "openpyxl",
-    "pandas",
-    "numpy",
-    "matplotlib",
-    "peewee",
+    "pandas>=2.2.2",
+    "numpy>=2.0.0",
+    "matplotlib>=3.9.0",
+    "peewee>=3.17.5",
+    "seaborn>=0.13.0",
 ]
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -39,6 +40,7 @@ base = [
     "numpy",
     "matplotlib",
     "peewee",
+    "seaborn",
 ]
 
 [project.urls]
