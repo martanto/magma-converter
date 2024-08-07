@@ -11,7 +11,7 @@ from .utilities import (
 
 class Search:
     def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
-                 station: str = '*', channel: str = '*', location: str = '*',):
+                 station: str = '*', channel: str = '*', location: str = '*', ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -34,7 +34,6 @@ class Search:
             'location': location,
             'component': channel,
         }
-
 
     @staticmethod
     def merged(stream: Stream, date_str: str) -> Stream:
@@ -80,6 +79,7 @@ class Search:
             try:
                 temp_stream: Stream = read(seismic_dir)
                 stream = stream + temp_stream
+                stream = stream.select(**self.select)
             except Exception as e:
                 print(f'⛔ {date_str} - self.sac() with channel: {channel}:: {e}')
                 pass
@@ -139,6 +139,7 @@ class Search:
             try:
                 current_dir: str = os.path.join(seismic_dir, '*', '{}*'.format(date_str))
                 stream: Stream = read(current_dir)
+                stream = stream.select(**self.select)
             except Exception as e:
                 print(f'⛔ {date_str} - self.ijen():: {e}')
                 return stream
@@ -158,6 +159,34 @@ class Search:
 
         return stream
 
+    def idds(self, date_str: str) -> Stream:
+        """Search seismic data based on IDDS format.
+
+        <seismic_dir>/YEAR/NET/STA/CHAN.TYPE/DAY/NET.STA.LOC.CHAN.TYPE.YEAR.DAY.HOUR
+
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        input_dir = self.input_dir
+
+        date_obj: datetime = datetime.strptime(date_str, '%Y-%m-%d')
+        year: str = date_obj.strftime('%Y')
+        julian_day: str = date_obj.strftime('%j')
+
+        seismic_dir: str = os.path.join(input_dir, year, '*', self.station, '*', julian_day, '*')
+
+        try:
+            stream: Stream = read(seismic_dir)
+            stream = stream.select(**self.select)
+        except Exception as e:
+            print(f'⛔ {date_str} - self.idds():: {e}')
+            return Stream()
+
+        return stream
+
     def search(self, date_str: str) -> Stream:
         """Search seismic data structure.
 
@@ -173,7 +202,7 @@ class Search:
         if directory_structure in ['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang','lewotobi',
+        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang', 'lewotobi',
                                    'lewotobi laki-laki']:
             stream = self.seisan(date_str)
 
