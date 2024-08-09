@@ -202,12 +202,12 @@ class Search:
         if directory_structure in ['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang', 'lewotobi',
-                                   'lewotobi laki-laki']:
+        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang',
+                                   'lewotobi laki-laki', 'lokon', 'soputan']:
             stream = self.seisan(date_str)
 
         if directory_structure in ['sac', 'bromo', 'krakatau', 'lamongan',
-                                   'anak krakatau', 'anak-krakatau']:
+                                   'anak krakatau', 'anak-krakatau', 'semeru']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")

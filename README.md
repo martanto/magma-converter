@@ -6,6 +6,21 @@ Python package to convert CVGHM seismic data structures into SDS format.
 pip install magma-converter
 ```
 
+## Supported Directory Structure (_Indonesia_)
+| Volcano            | directory_structure                                          |
+|--------------------|--------------------------------------------------------------|
+| Anak Krakatau      | `kra`<br/>`krakatau`<br/>`anak krakatau`<br/>`anak-krakatau` |
+| Bromo              | `bro`<br/>`bromo`                                            |
+| Ibu                | `ibu`                                                        |
+| Ijen               | `ije`<br/>`ijen`                                             |
+| Lamongan           | `lam`<br/>`lamongan`                                         |
+| Lewotobi Laki-laki | `lwk`<br/>`lewotobi laki-laki`                               |
+| Lokon              | `lok`<br/>`lokon`                                            |
+| Ruang              | `rua`<br/>`ruang`                                            |
+| Semeru             | `smr`<br/>`semeru`                                           |
+| Soputan            | `sop`<br/>`soputan`                                          |
+| Tambora            | `tam`<br/>`tambora`                                          |
+
 ## How to
 Run this codes:
 ```python
@@ -19,7 +34,7 @@ end_date: str = "2019-12-31"
 convert = Convert(
     input_dir=input_dir,
     output_directory=output_dir,
-    directory_structure='ijen',
+    directory_structure='ijen', # check table above
     min_completeness=30, # convert to SDS if completeness of data greater than 30%
 ).between_dates(start_date, end_date)
 
