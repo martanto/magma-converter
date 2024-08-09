@@ -206,7 +206,7 @@ class Search:
                                    'lewotobi laki-laki']:
             stream = self.seisan(date_str)
 
-        if directory_structure in ['sac', 'bromo', 'krakatau',
+        if directory_structure in ['sac', 'bromo', 'krakatau', 'lamongan',
                                    'anak krakatau', 'anak-krakatau']:
             stream = self.sac(date_str)
 

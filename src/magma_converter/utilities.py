@@ -14,6 +14,7 @@ directory_structures: Tuple = (
     'bromo',
     'ibu',
     'ijen',
+    'lamongan',
     'ruang',
     'tambora',
 )
