@@ -202,6 +202,9 @@ class Search:
         if directory_structure in ['ijen']:
             stream = self.ijen(date_str)
 
+        if directory_structure in ['idds']:
+            stream = self.idds(date_str)
+
         if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang',
                                    'lewotobi laki-laki', 'lokon', 'soputan']:
             stream = self.seisan(date_str)

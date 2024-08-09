@@ -23,6 +23,7 @@ volcano_codes: List[str] = [
 _directory_groups: List[str] = [
     'seisan',
     'sac',
+    'idds',
 ]
 
 _directory_structures: List[str] = [
