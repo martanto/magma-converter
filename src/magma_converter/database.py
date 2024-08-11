@@ -4,7 +4,15 @@ import os
 import datetime
 
 
-def database(db_name: str = 'magma.db'):
+def database(db_name: str = 'magma.db') -> str:
+    """Database location
+
+    Args:
+        db_name: database name. Default magma.db
+
+    Returns:
+        str: Database location
+    """
     user_dir: str = os.path.expanduser('~')
     return os.path.join(user_dir, db_name)
 
@@ -14,6 +22,18 @@ db = SqliteDatabase(database(), pragmas={
     'journal_mode': 'wal',
     'cache_size': -32 * 1000
 })
+
+
+def reset() -> bool | None:
+    database_location = database()
+    if os.path.exists(database_location):
+        os.remove(database_location)
+        db.connect(reuse_if_open=True)
+        db.create_tables([Station, Sds])
+        db.close()
+        print(f"⌛ Reset database: {database_location}")
+        return True
+    return None
 
 
 class MagmaBaseModel(Model):

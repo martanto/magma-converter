@@ -148,3 +148,8 @@ class Convert(Search):
         """
         self.new_channel = new_channel
         return self
+
+    def reset_database(self) -> Self:
+        reset()
+        return self
+    
