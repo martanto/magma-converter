@@ -165,7 +165,7 @@ class SDS(NewTrace):
             sampling_rate=self.trace.stats.sampling_rate,
             completeness=self.completeness,
             file_location=file_location,
-            file_size=os.stat(file_location).st_size
+            file_size=os.stat(file_location).st_size if file_location is not None else None
         )
 
     def save(self, min_completeness: float = 70.0, encoding: str = 'STEIM2', **kwargs) -> bool:

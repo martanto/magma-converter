@@ -11,10 +11,18 @@ from .database import *
 
 
 class Convert(Search):
-    def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG', station: str = '*',
-                 channel: str = '*', location: str = '*', output_directory: str = None,
-                 min_completeness: float = 70, save_to_database: bool = True, plot_seismogram: bool = True,
-                 plot_type: str = 'normal'):
+    def __init__(self,
+                 input_dir: str,
+                 directory_structure: str,
+                 network: str = 'VG',
+                 station: str = '*',
+                 channel: str = '*',
+                 location: str = '*',
+                 output_directory: str = None,
+                 min_completeness: float = 70,
+                 save_to_database: bool = True,
+                 plot_seismogram: bool = True,
+                 plot_type: str = 'dayplot'):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -86,6 +94,8 @@ class Convert(Search):
 
         for _date in self.dates:
             date_str: str = _date.strftime('%Y-%m-%d')
+
+            # Update self.success and self.failed
             self._run(date_str)
 
         # Save to database

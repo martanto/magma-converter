@@ -25,6 +25,11 @@ db = SqliteDatabase(database(), pragmas={
 
 
 def reset() -> bool | None:
+    """Reset database.
+
+    Returns:
+        True | None
+    """
     database_location = database()
     if os.path.exists(database_location):
         os.remove(database_location)

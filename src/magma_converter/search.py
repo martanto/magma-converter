@@ -11,7 +11,7 @@ from .utilities import (
 
 
 class Search:
-    def __init__(self, input_dir: str, directory_structure: str, network: str = 'VG',
+    def __init__(self, input_dir: str, directory_structure: str, network: str = '*',
                  station: str = '*', channel: str = '*', location: str = '*', ):
         """Search sesimic files and return as daily seismic Stream
 
