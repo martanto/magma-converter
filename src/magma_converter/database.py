@@ -43,6 +43,7 @@ class Sds(MagmaBaseModel):
     completeness = DecimalField(max_digits=5, decimal_places=2, auto_round=True)
     sampling_rate = DecimalField(max_digits=5, decimal_places=2)
     file_location = CharField()
+    file_size = BigIntegerField()
 
     class Meta:
         table_name = 'sds'
@@ -62,7 +63,8 @@ class Database:
               'end_time': '2018-01-01 23:59:59',
               'sampling_rate': 100.0,
               'completeness': 99.99770833333334,
-              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001'
+              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001',
+              'file_size': 1024, # In byte
               }
 
         Args:
@@ -97,7 +99,7 @@ class Database:
             __sds: dict[str, Any] = {'nslc': result['trace_id'], 'date': result['date'],
                                      'start_time': result['start_time'], 'end_time': result['end_time'],
                                      'completeness': result['completeness'], 'sampling_rate': result['sampling_rate'],
-                                     'file_location': result['file_location']}
+                                     'file_location': result['file_location'], 'file_size': result['file_size']}
             _sds.append(__sds)
 
         return _sds
@@ -137,6 +139,7 @@ class Database:
         _sds.completeness = sds['completeness']
         _sds.sampling_rate = sds['sampling_rate']
         _sds.file_location = sds['file_location']
+        _sds.file_size = sds['file_size']
         _sds.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
         _sds.save()
 
