@@ -5,7 +5,8 @@ from obspy import Stream, read, UTCDateTime
 from typing import List
 from .utilities import (
     validate_directory_structure,
-    trimming_trace
+    trimming_trace,
+    directory_structures_group,
 )
 
 
@@ -205,12 +206,10 @@ class Search:
         if directory_structure in ['idds']:
             stream = self.idds(date_str)
 
-        if directory_structure in ['seisan', 'ibu', 'tambora', 'ruang',
-                                   'lewotobi laki-laki', 'lokon', 'soputan']:
+        if directory_structure in directory_structures_group['seisan']:
             stream = self.seisan(date_str)
 
-        if directory_structure in ['sac', 'bromo', 'krakatau', 'lamongan',
-                                   'anak krakatau', 'anak-krakatau', 'semeru']:
+        if directory_structure in directory_structures_group['sac']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")

@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 from obspy import Stream, UTCDateTime
 from datetime import date, datetime
 
@@ -41,6 +41,23 @@ _directory_structures: List[str] = [
     'soputan',
     'tambora',
 ]
+
+directory_structures_group: Dict[str, List[str]] = {
+    'seisan': [
+        'ibu',
+        'lwk', 'lewotobi laki-laki',
+        'lok', 'lokon',
+        'rua', 'ruang',
+        'sop', 'soputan',
+        'tam', 'tambora',
+    ],
+    'sac': [
+        'bro', 'bromo',
+        'kra', 'anak-krakatau', 'anak krakatau', 'krakatau',
+        'lam', 'lamongan',
+        'smr', 'semeru',
+    ],
+}
 
 directory_structures: List[str] = volcano_codes+_directory_structures+_directory_groups
 
