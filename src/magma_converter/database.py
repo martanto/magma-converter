@@ -4,7 +4,15 @@ import os
 import datetime
 
 
-def database(db_name: str = 'magma.db'):
+def database(db_name: str = 'magma.db') -> str:
+    """Database location
+
+    Args:
+        db_name: database name. Default magma.db
+
+    Returns:
+        str: Database location
+    """
     user_dir: str = os.path.expanduser('~')
     return os.path.join(user_dir, db_name)
 
@@ -14,6 +22,23 @@ db = SqliteDatabase(database(), pragmas={
     'journal_mode': 'wal',
     'cache_size': -32 * 1000
 })
+
+
+def reset() -> bool | None:
+    """Reset database.
+
+    Returns:
+        True | None
+    """
+    database_location = database()
+    if os.path.exists(database_location):
+        os.remove(database_location)
+        db.connect(reuse_if_open=True)
+        db.create_tables([Station, Sds])
+        db.close()
+        print(f"⌛ Reset database: {database_location}")
+        return True
+    return None
 
 
 class MagmaBaseModel(Model):
@@ -43,6 +68,7 @@ class Sds(MagmaBaseModel):
     completeness = DecimalField(max_digits=5, decimal_places=2, auto_round=True)
     sampling_rate = DecimalField(max_digits=5, decimal_places=2)
     file_location = CharField()
+    file_size = BigIntegerField()
 
     class Meta:
         table_name = 'sds'
@@ -62,7 +88,8 @@ class Database:
               'end_time': '2018-01-01 23:59:59',
               'sampling_rate': 100.0,
               'completeness': 99.99770833333334,
-              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001'
+              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001',
+              'file_size': 1024, # In byte
               }
 
         Args:
@@ -97,7 +124,7 @@ class Database:
             __sds: dict[str, Any] = {'nslc': result['trace_id'], 'date': result['date'],
                                      'start_time': result['start_time'], 'end_time': result['end_time'],
                                      'completeness': result['completeness'], 'sampling_rate': result['sampling_rate'],
-                                     'file_location': result['file_location']}
+                                     'file_location': result['file_location'], 'file_size': result['file_size']}
             _sds.append(__sds)
 
         return _sds
@@ -123,7 +150,19 @@ class Database:
 
     @staticmethod
     def update_sds(sds: dict[str, Any]) -> int:
-        _sds, created = Sds.get_or_create(**sds)
+        _sds, created = Sds.get_or_create(
+            nslc=sds['nslc'],
+            date=sds['date'],
+            defaults={
+                'start_time': sds['start_time'],
+                'end_time': sds['end_time'],
+                'sampling_rate': sds['sampling_rate'],
+                'completeness': sds['completeness'],
+                'file_location': sds['file_location'],
+                'file_size': sds['file_size'],
+                'created_at': datetime.datetime.now(tz=datetime.timezone.utc),
+            }
+        )
 
         sds_id = _sds.get_id()
 
@@ -137,6 +176,7 @@ class Database:
         _sds.completeness = sds['completeness']
         _sds.sampling_rate = sds['sampling_rate']
         _sds.file_location = sds['file_location']
+        _sds.file_size = sds['file_size']
         _sds.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
         _sds.save()
 

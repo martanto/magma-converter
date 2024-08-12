@@ -1,22 +1,65 @@
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from typing import Tuple
+from typing import Dict, List
 from obspy import Stream, UTCDateTime
 from datetime import date, datetime
 
-directory_structures: Tuple = (
+
+volcano_codes: List[str] = [
+    'kra',
+    'bro',
+    'ibu',
+    'ije',
+    'lam',
+    'lwk',
+    'lok',
+    'rua',
+    'smr',
+    'sop',
+    'tam',
+]
+
+_directory_groups: List[str] = [
     'seisan',
     'sac',
+    'idds',
+]
+
+_directory_structures: List[str] = [
     'krakatau',
-    'anak krakatau'
-    'anak-krakatau'
+    'anak krakatau',
+    'anak-krakatau',
     'bromo',
     'ibu',
     'ijen',
+    'lamongan',
+    'lewotobi laki-laki',
+    'lokon',
     'ruang',
+    'semeru',
+    'soputan',
     'tambora',
-)
+]
+
+directory_structures_group: Dict[str, List[str]] = {
+    'seisan': [
+        'ibu',
+        'lwk', 'lewotobi laki-laki',
+        'lok', 'lokon',
+        'rua', 'ruang',
+        'sop', 'soputan',
+        'tam', 'tambora',
+    ],
+    'sac': [
+        'bro', 'bromo',
+        'kra', 'anak-krakatau', 'anak krakatau', 'krakatau',
+        'lam', 'lamongan',
+        'smr', 'semeru',
+    ],
+}
+
+directory_structures: List[str] = volcano_codes+_directory_structures+_directory_groups
 
 
 def date_to_julian(date_str: str) -> str:

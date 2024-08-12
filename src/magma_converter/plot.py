@@ -12,7 +12,7 @@ sns.set_style("whitegrid")
 class Plot:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
-    def __init__(self, sds: SDS, plot_type: str = 'normal'):
+    def __init__(self, sds: SDS, plot_type: str = 'dayplot'):
         """Plot daily seismogram
 
         Args:
@@ -73,11 +73,14 @@ class Plot:
         seismogram = os.path.join(self.output_dir, self.filename)
 
         self.trace.plot(
-            type=self.plot_type,
-            title=self.title,
+            type='dayplot',
+            interval=60,
+            one_tick_per_line=True,
+            color=['k'],
             outfile=seismogram,
-            dpi=150,
-            show=False
+            number_of_ticks=13,
+            size=(1600, 900),
+            title=self.title
         )
         plt.close('all')
 
