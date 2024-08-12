@@ -22,7 +22,8 @@ class Convert(Search):
                  min_completeness: float = 70,
                  save_to_database: bool = True,
                  plot_seismogram: bool = True,
-                 plot_type: str = 'dayplot'):
+                 plot_type: str = 'dayplot',
+                 check_file_integrity: bool = False,):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -37,7 +38,7 @@ class Convert(Search):
             location (str): input location name
             save_to_database (bool, optional): if to save to database. Defaults to True.
             plot_seismogram (bool, optional): if to plot the seismogram plots. Defaults to True.
-            plot_type (str, optional): type of plot. Defaults to 'normal'.
+            plot_type (str, optional): type of plot. Defaults to 'dayplot'.
         """
 
         super().__init__(
@@ -47,6 +48,7 @@ class Convert(Search):
             station=station,
             channel=channel,
             location=location,
+            check_file_integrity=check_file_integrity
         )
 
         self.min_completeness = min_completeness
@@ -66,6 +68,14 @@ class Convert(Search):
 
         self.plot_seismogram = plot_seismogram
         self.plot_type = plot_type
+
+        print(f"ℹ️ Input Directory : {input_dir}")
+        print(f"ℹ️ Output Directory : {output_directory}")
+        print(f"ℹ️ Minimum completeness : {min_completeness}%")
+        print(f"ℹ️ Save to database : {save_to_database}")
+        print(f"ℹ️ Plot Seismogram/Type : {plot_seismogram}/{plot_type}")
+        if check_file_integrity is True:
+            print('ℹ️ Check file integrity : On')
 
     def between_dates(self, start_date: str, end_date: str) -> Self:
         """Convert seismic between two range of dates.
