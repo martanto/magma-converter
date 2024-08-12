@@ -150,7 +150,19 @@ class Database:
 
     @staticmethod
     def update_sds(sds: dict[str, Any]) -> int:
-        _sds, created = Sds.get_or_create(**sds)
+        _sds, created = Sds.get_or_create(
+            nslc=sds['nslc'],
+            date=sds['date'],
+            defaults={
+                'start_time': sds['start_time'],
+                'end_time': sds['end_time'],
+                'sampling_rate': sds['sampling_rate'],
+                'completeness': sds['completeness'],
+                'file_location': sds['file_location'],
+                'file_size': sds['file_size'],
+                'created_at': datetime.datetime.now(tz=datetime.timezone.utc),
+            }
+        )
 
         sds_id = _sds.get_id()
 
