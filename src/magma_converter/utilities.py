@@ -7,6 +7,7 @@ from datetime import date, datetime
 
 
 volcano_codes: List[str] = [
+    'awu',
     'kra',
     'bro',
     'ibu',
@@ -27,6 +28,7 @@ _directory_groups: List[str] = [
 ]
 
 _directory_structures: List[str] = [
+    'awu',
     'krakatau',
     'anak krakatau',
     'anak-krakatau',
@@ -44,6 +46,7 @@ _directory_structures: List[str] = [
 
 directory_structures_group: Dict[str, List[str]] = {
     'seisan': [
+        'awu',
         'ibu',
         'lwk', 'lewotobi laki-laki',
         'lok', 'lokon',
