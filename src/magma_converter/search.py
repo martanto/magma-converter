@@ -11,8 +11,14 @@ from .utilities import (
 
 
 class Search:
-    def __init__(self, input_dir: str, directory_structure: str, network: str = '*',
-                 station: str = '*', channel: str = '*', location: str = '*', ):
+    def __init__(self,
+                 input_dir: str,
+                 directory_structure: str,
+                 network: str = '*',
+                 station: str = '*',
+                 channel: str = '*',
+                 location: str = '*',
+                 check_file_integrity: bool = False,):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -22,6 +28,7 @@ class Search:
             station (str): input station name
             channel (str): input channel name
             location (str): input location name
+            check_file_integrity (bool, optional): check file integrity. Defaults to False.
         """
         self.input_dir = input_dir
         self.directory_structure = validate_directory_structure(directory_structure)
@@ -35,6 +42,40 @@ class Search:
             'location': location,
             'component': channel,
         }
+        self.check_file_integrity = check_file_integrity
+
+    def check_integrity(self,
+                        error: Exception,
+                        prefix: str = 'ERROR',
+                        input_dir: str = None,
+                        channel: str = None) -> None:
+        """Check file integrity
+
+        Args:
+            error (Exception): error
+            prefix (str): prefix. Default 'ERROR'
+            input_dir (str): input directory path
+            channel (str): input channel name. For SAC
+
+        Returns:
+            None
+        """
+        path_file = str(error).split('file ')[-1]
+
+        output_dir = os.path.dirname(path_file)
+        file_error = f"{prefix}_{os.path.basename(path_file)}"
+
+        if channel is not None:
+            file_error = file_error.replace('.', '__')
+
+        if input_dir is not None:
+            output_dir: str = self.input_dir
+
+        # Rename it. Add ERROR as prefix
+        os.rename(
+            path_file,
+            os.path.join(output_dir, file_error)
+        )
 
     @staticmethod
     def merged(stream: Stream, date_str: str) -> Stream:
@@ -67,23 +108,31 @@ class Search:
 
         channels: List[str] = [self.channel]
         if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['H*', 'EH*']
+            channels: List[str] = ['H', 'EH']
 
-        date_str: str = date_str.replace('-', '')
-        date_str = f"{date_str}*"
-        date_yyyy_mm: str = date_str[0:6]
+        _date_str: str = date_str.replace('-', '')
+        _date_str = f"{_date_str}*"
+        yyyy_mm: str = _date_str[0:6]
 
         stream: Stream = Stream()
 
         for channel in channels:
-            seismic_dir: str = os.path.join(self.input_dir, date_yyyy_mm, date_str, f"*{channel}*")
-            try:
-                temp_stream: Stream = read(seismic_dir)
-                stream = stream + temp_stream
-                stream = stream.select(**self.select)
-            except Exception as e:
-                print(f'⛔ {date_str} - self.sac() with channel: {channel}:: {e}')
-                pass
+            seismic_dir: str = os.path.join(self.input_dir, yyyy_mm, _date_str, f"*.{channel}*")
+
+            while True:
+                try:
+                    temp_stream: Stream = read(seismic_dir)
+                    stream = stream + temp_stream
+                    stream = stream.select(**self.select)
+                except Exception as e:
+                    print(f'⛔ {date_str} - self.seisan() :: {e}')
+                    if self.check_file_integrity is True:
+                        print(f"⚠️ {date_str} -  Checking integrity :: {e}")
+                        self.check_integrity(error=e, channel=channel)
+                    else:
+                        break
+                else:
+                    break
 
         return stream
 
@@ -108,13 +157,23 @@ class Search:
         wildcard: str = "{}*".format(date_str)
         seismic_dir: str = os.path.join(self.input_dir, wildcard)
 
-        try:
-            stream: Stream = read(seismic_dir)
-            stream = stream.select(**self.select)
-            return stream
-        except Exception as e:
-            print(f'⛔ {date_str} - self.seisan():: {e}')
-            return Stream()
+        stream : Stream = Stream()
+
+        while True:
+            try:
+                stream: Stream = read(seismic_dir)
+                stream = stream.select(**self.select)
+            except Exception as e:
+                print(f'⛔ {date_str} - self.seisan() :: {e}')
+                if self.check_file_integrity is True:
+                    print(f"⚠️ {date_str} -  Checking integrity :: {e}")
+                    self.check_integrity(e)
+                else:
+                    break
+            else:
+                break
+
+        return stream
 
     def ijen(self, date_str: str) -> Stream:
         """Read Ijen seismic directory
@@ -134,12 +193,12 @@ class Search:
         current_year: str = current_day_obj.strftime('%Y')
         current_yyyymmdd: str = current_day_obj.strftime('%Y%m%d')
 
-        seismic_dir: str = os.path.join(input_dir, current_year, current_yyyymmdd)
+        _seismic_dir: str = os.path.join(input_dir, current_year, current_yyyymmdd)
 
-        if os.path.exists(seismic_dir):
+        if os.path.exists(_seismic_dir):
             try:
-                current_dir: str = os.path.join(seismic_dir, '*', '{}*'.format(date_str))
-                stream: Stream = read(current_dir)
+                seismic_dir: str = os.path.join(_seismic_dir, '*', '{}*'.format(date_str))
+                stream: Stream = read(seismic_dir)
                 stream = stream.select(**self.select)
             except Exception as e:
                 print(f'⛔ {date_str} - self.ijen():: {e}')
