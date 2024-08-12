@@ -28,8 +28,8 @@ _directory_groups: List[str] = [
 
 _directory_structures: List[str] = [
     'krakatau',
-    'anak krakatau'
-    'anak-krakatau'
+    'anak krakatau',
+    'anak-krakatau',
     'bromo',
     'ibu',
     'ijen',
