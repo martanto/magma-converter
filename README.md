@@ -10,6 +10,7 @@ pip install magma-converter
 | Volcano            | directory_structure                                          |
 |--------------------|--------------------------------------------------------------|
 | Anak Krakatau      | `kra`<br/>`krakatau`<br/>`anak krakatau`<br/>`anak-krakatau` |
+| Awu                | `awu`                                                        |
 | Bromo              | `bro`<br/>`bromo`                                            |
 | Ibu                | `ibu`                                                        |
 | Ijen               | `ije`<br/>`ijen`                                             |
