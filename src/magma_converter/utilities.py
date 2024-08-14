@@ -15,6 +15,7 @@ volcano_codes: List[str] = [
     'lam',
     'lwk',
     'lok',
+    'pap',
     'rua',
     'smr',
     'sop',
@@ -38,6 +39,7 @@ _directory_structures: List[str] = [
     'lamongan',
     'lewotobi laki-laki',
     'lokon',
+    'papandayan',
     'ruang',
     'semeru',
     'soputan',
@@ -58,6 +60,7 @@ directory_structures_group: Dict[str, List[str]] = {
         'bro', 'bromo',
         'kra', 'anak-krakatau', 'anak krakatau', 'krakatau',
         'lam', 'lamongan',
+        'pap', 'papandayan',
         'smr', 'semeru',
     ],
 }
