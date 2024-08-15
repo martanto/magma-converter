@@ -131,6 +131,14 @@ class Database:
 
     @staticmethod
     def update_station(station: dict[str, Any]) -> int:
+        """Update station
+
+        Args:
+            station (dict[str, Any]): Station data
+
+        Returns:
+            int: id of the updated station
+        """
         _station, created = Station.get_or_create(**station)
 
         station_id = _station.get_id()
@@ -150,6 +158,14 @@ class Database:
 
     @staticmethod
     def update_sds(sds: dict[str, Any]) -> int:
+        """Update sds table.
+
+        Args:
+            sds: SDS success results. Can be accessed through SDS `results` property
+
+        Returns:
+            int: id of sds model
+        """
         _sds, created = Sds.get_or_create(
             nslc=sds['nslc'],
             date=sds['date'],
