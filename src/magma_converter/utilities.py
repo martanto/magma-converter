@@ -52,6 +52,7 @@ directory_structures_group: Dict[str, List[str]] = {
         'ibu',
         'lwk', 'lewotobi laki-laki',
         'lok', 'lokon',
+        'mah', 'mahawu',
         'rua', 'ruang',
         'sop', 'soputan',
         'tam', 'tambora',
