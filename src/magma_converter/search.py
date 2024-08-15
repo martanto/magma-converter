@@ -48,7 +48,7 @@ class Search:
                         error: Exception,
                         prefix: str = 'ERROR',
                         input_dir: str = None,
-                        channel: str = None) -> None:
+                        channel: str = None) -> bool | None:
         """Check file integrity
 
         Args:
@@ -60,6 +60,10 @@ class Search:
         Returns:
             None
         """
+        # Return False if stream is empty
+        if "No file matching" in str(error):
+            return False
+
         path_file = str(error).split('file ')[-1]
 
         output_dir = os.path.dirname(path_file)
@@ -76,6 +80,8 @@ class Search:
             path_file,
             os.path.join(output_dir, file_error)
         )
+
+        return None
 
     @staticmethod
     def merged(stream: Stream, date_str: str) -> Stream:
@@ -127,8 +133,10 @@ class Search:
                 except Exception as e:
                     print(f'⛔ {date_str} - self.seisan() :: {e}')
                     if self.check_file_integrity is True:
-                        print(f"⚠️ {date_str} -  Checking integrity :: {e}")
-                        self.check_integrity(error=e, channel=channel)
+                        print(f"⚠️ {date_str} - Checking integrity :: {e}")
+                        if self.check_integrity(error=e, channel=channel) is False:
+                            print(f"⛔ {date_str} :: File is EMPTY.")
+                            break
                     else:
                         break
                 else:
@@ -166,8 +174,10 @@ class Search:
             except Exception as e:
                 print(f'⛔ {date_str} - self.seisan() :: {e}')
                 if self.check_file_integrity is True:
-                    print(f"⚠️ {date_str} -  Checking integrity :: {e}")
-                    self.check_integrity(e)
+                    print(f"⚠️ {date_str} - Checking integrity :: {e}")
+                    if self.check_integrity(error=e) is False:
+                        print(f"⛔ {date_str} :: File is EMPTY.")
+                        break
                 else:
                     break
             else:
