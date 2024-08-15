@@ -7,20 +7,23 @@ pip install magma-converter
 ```
 
 ## Supported Directory Structure (_Indonesia_)
-| Volcano            | directory_structure                                          |
-|--------------------|--------------------------------------------------------------|
-| Anak Krakatau      | `kra`<br/>`krakatau`<br/>`anak krakatau`<br/>`anak-krakatau` |
-| Awu                | `awu`                                                        |
-| Bromo              | `bro`<br/>`bromo`                                            |
-| Ibu                | `ibu`                                                        |
-| Ijen               | `ije`<br/>`ijen`                                             |
-| Lamongan           | `lam`<br/>`lamongan`                                         |
-| Lewotobi Laki-laki | `lwk`<br/>`lewotobi laki-laki`                               |
-| Lokon              | `lok`<br/>`lokon`                                            |
-| Ruang              | `rua`<br/>`ruang`                                            |
-| Semeru             | `smr`<br/>`semeru`                                           |
-| Soputan            | `sop`<br/>`soputan`                                          |
-| Tambora            | `tam`<br/>`tambora`                                          |
+| Volcano            | directory_structure                              | Group |
+|--------------------|--------------------------------------------------|-------|
+| Anak Krakatau      | `kra`,`krakatau`,`anak krakatau`,`anak-krakatau` |SAC    |
+| Awu                | `awu`                                            |Seisan |
+| Bromo              | `bro`,`bromo`                                    |SAC    |
+| Ibu                | `ibu`                                            |Seisan |
+| Ijen*              | `ije`,`ijen`                                     |Ijen   |
+| Lamongan           | `lam`,`lamongan`                                 |SAC    |
+| Lewotobi Laki-laki | `lwk`,`lewotobi laki-laki`                       |Seisan |
+| Lokon              | `lok`,`lokon`                                    |Seisan |
+| Mahawu             | `mah`,`mahawu`                                   |Seisan |
+| Papandayan         | `pap`,`papandayan`                               |SAC    |
+| Ruang              | `rua`,`ruang`                                    |Seisan |
+| Semeru             | `smr`,`semeru`                                   |SAC    |
+| Soputan            | `sop`,`soputan`                                  |Seisan |
+| Tambora            | `tam`,`tambora`                                  |Seisan |
+_*) Special case_
 
 ## How to
 Run this codes:
