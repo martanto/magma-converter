@@ -14,7 +14,9 @@ def database(db_name: str = 'magma.db') -> str:
         str: Database location
     """
     user_dir: str = os.path.expanduser('~')
-    return os.path.join(user_dir, db_name)
+    magma_user_dir: str = os.path.join(user_dir, '.magma')
+    os.makedirs(magma_user_dir, exist_ok=True)
+    return os.path.join(magma_user_dir, db_name)
 
 
 db = SqliteDatabase(database(), pragmas={
@@ -65,8 +67,8 @@ class Sds(MagmaBaseModel):
     date = DateField(index=True)
     start_time = DateTimeField(index=True, null=True)
     end_time = DateTimeField(index=True, null=True)
-    completeness = DecimalField(max_digits=5, decimal_places=2, auto_round=True)
-    sampling_rate = DecimalField(max_digits=5, decimal_places=2)
+    completeness = FloatField()
+    sampling_rate = FloatField()
     file_location = CharField()
     file_size = BigIntegerField()
 
@@ -77,7 +79,7 @@ class Sds(MagmaBaseModel):
         )
 
 
-class Database:
+class DatabaseConverter:
     def __init__(self, sds_results: List[dict[str, Any]]):
         """
         sds_results: SDS success results
@@ -131,7 +133,7 @@ class Database:
 
     @staticmethod
     def update_station(station: dict[str, Any]) -> int:
-        """Update station
+        """Update stations table
 
         Args:
             station (dict[str, Any]): Station data

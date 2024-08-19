@@ -33,9 +33,16 @@ class SDS(NewTrace):
     Additional data type flags may be used for extended structure definition
     """
 
-    def __init__(self, trace: Trace, directory_structure: str = None,
-                 output_dir: str = None, date_str: str = None, station: str = None,
-                 channel: str = None, network: str = 'VG', location: str = '00'):
+    def __init__(self,
+                 trace: Trace,
+                 directory_structure: str = None,
+                 output_dir: str = None,
+                 date_str: str = None,
+                 station: str = None,
+                 channel: str = None,
+                 network: str = 'VG',
+                 location: str = '00',
+                 force: bool = False,):
 
         channel = None if channel == '*' else channel
         station = None if station == '*' else station
@@ -61,6 +68,8 @@ class SDS(NewTrace):
 
         self.date_obj: datetime = datetime.strptime(self.date_str, '%Y-%m-%d')
         self.julian_date: str = self.date_obj.strftime('%j')
+        self.file_exists: bool = False
+        self._force = force
 
     @property
     def structure(self) -> Dict[str, str]:
@@ -165,6 +174,7 @@ class SDS(NewTrace):
             sampling_rate=self.trace.stats.sampling_rate,
             completeness=self.completeness,
             file_location=file_location,
+            file_exists=self.file_exists,
             file_size=os.stat(file_location).st_size if file_location is not None else None
         )
 
@@ -180,8 +190,9 @@ class SDS(NewTrace):
         """
         self.results = None
 
-        if os.path.isfile(self.full_path):
+        if (os.path.isfile(self.full_path)) and (self._force is False):
             print(f"✅ {self.date_str} :: {self.trace.id} already exists: {self.full_path}")
+            self.file_exists = True
             self.results = self.full_path
             return True
 

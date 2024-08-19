@@ -1,18 +1,21 @@
 import seaborn as sns
 import os
+import numpy as np
 
 from matplotlib import pyplot as plt
 from PIL import Image
 from .sds import SDS
-from obspy import Trace
-from typing import List
+from obspy import Trace, Stream
+from typing import List, Self
 sns.set_style("whitegrid")
 
 
 class Plot:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
-    def __init__(self, sds: SDS, plot_type: str = 'dayplot'):
+    def __init__(self,
+                 sds: SDS,
+                 plot_type: str = 'dayplot'):
         """Plot daily seismogram
 
         Args:
@@ -22,11 +25,13 @@ class Plot:
         assert type not in self.types, f"Plot type must be between 'normal', 'dayplot', 'relative', 'section'."
 
         self.sds: SDS = sds
+        self.completeness = sds.results['completeness']
         self.trace: Trace = sds.trace
         self.sampling_rate = sds.results['sampling_rate']
         self.date = sds.results['date']
         self.filename: str = f"{sds.filename}.jpg"
         self.plot_type = plot_type
+        self.plot_gaps: bool = False
 
         output_dir: str = os.path.dirname(sds.path).replace('SDS', 'Seismogram')
         os.makedirs(output_dir, exist_ok=True)
@@ -36,6 +41,18 @@ class Plot:
         os.makedirs(thumbnail_dir, exist_ok=True)
         self.thumbnail_dir: str = thumbnail_dir
 
+    def plot_with_gaps(self, plot_gaps: bool = False) -> Self:
+        """Plot with gaps.
+
+        Args:
+            plot_gaps: Plot gaps between traces.
+
+        Returns:
+            Self: Plot with gaps.
+        """
+        self.plot_gaps = plot_gaps
+        return self
+
     @property
     def title(self):
         """Plot title
@@ -44,7 +61,7 @@ class Plot:
             title (str)
         """
         return (f"{self.date} | {self.trace.id} | {self.sampling_rate} Hz | "
-                f"{self.trace.stats.npts} samples")
+                f"{self.trace.stats.npts} samples ({self.completeness:.2f})%")
 
     def thumbnail(self, seismogram: str) -> str:
         """Generate thumbnail of seismogram.
@@ -64,6 +81,22 @@ class Plot:
 
         return outfile
 
+    def replace_zeros_with_gaps(self, trace: Trace) -> Stream | Trace:
+        """Replace zeros with gaps.
+
+        Args:
+            trace (Trace): Trace to replace zeros with gaps.
+
+        Returns:
+            Stream | Trace: Stream or trace with zeros replaced with gaps.
+        """
+        if self.plot_gaps is True:
+            trace.data = np.ma.masked_where(trace.data == 0, trace.data)
+            stream: Stream = trace.split()
+            return stream
+
+        return trace
+
     def save(self) -> tuple[str, str]:
         """Save plot to file.
 
@@ -72,7 +105,9 @@ class Plot:
         """
         seismogram = os.path.join(self.output_dir, self.filename)
 
-        self.trace.plot(
+        stream = self.replace_zeros_with_gaps(self.trace.copy())
+
+        stream.plot(
             type='dayplot',
             interval=60,
             one_tick_per_line=True,
@@ -82,8 +117,11 @@ class Plot:
             size=(1600, 900),
             title=self.title
         )
+
         plt.close('all')
 
         thumbnail = self.thumbnail(seismogram)
+
+        print(f"🏞️ {self.date} :: Seismogram saved to : {seismogram}")
 
         return seismogram, thumbnail
