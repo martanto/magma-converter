@@ -1,7 +1,10 @@
 from playhouse.migrate import *
 from typing import Any, List, Self
+from .model import Station, Sds
 import os
 import datetime
+
+models = (Sds, Station)
 
 
 def database(db_name: str = 'magma.db') -> str:
@@ -19,7 +22,7 @@ def database(db_name: str = 'magma.db') -> str:
     return os.path.join(magma_user_dir, db_name)
 
 
-db = SqliteDatabase(database(), pragmas={
+db = SqliteDatabase(database=database(), pragmas={
     'foreign_keys': 1,
     'journal_mode': 'wal',
     'cache_size': -32 * 1000
@@ -46,40 +49,11 @@ def reset() -> bool | None:
     return None
 
 
-class MagmaBaseModel(Model):
-    created_at = DateTimeField(default=datetime.datetime.now(tz=datetime.timezone.utc))
-    updated_at = DateTimeField(default=datetime.datetime.now(tz=datetime.timezone.utc))
-
-    class Meta:
-        database = db
-
-
-class Station(MagmaBaseModel):
-    nslc = CharField(index=True, unique=True, max_length=14)
-    network = CharField(index=True)
-    station = CharField(index=True)
-    channel = CharField(index=True)
-    location = CharField()
-
-    class Meta:
-        table_name = 'stations'
-
-
-class Sds(MagmaBaseModel):
-    nslc = ForeignKeyField(Station, field='nslc', backref='sds')
-    date = DateField(index=True)
-    start_time = DateTimeField(index=True, null=True)
-    end_time = DateTimeField(index=True, null=True)
-    completeness = FloatField()
-    sampling_rate = FloatField()
-    file_location = CharField()
-    file_size = BigIntegerField()
-
-    class Meta:
-        table_name = 'sds'
-        indexes = (
-            (('nslc', 'date'), True),
-        )
+def recreate_tables() -> None:
+    """Drop and create tables."""
+    models = (Sds, Station)
+    db.drop_tables(models)
+    db.create_tables(models)
 
 
 class DatabaseConverter:
@@ -123,6 +97,11 @@ class DatabaseConverter:
 
     @property
     def sds(self) -> List[dict[str, Any]]:
+        """Map sds results to list of dict (collection)
+
+        Returns:
+            List[dict[str, Any]]
+        """
         _sds: List[dict[str, Any]] = []
 
         for result in self.sds_results:

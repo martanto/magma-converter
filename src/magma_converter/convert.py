@@ -1,13 +1,14 @@
 import pandas as pd
 
-from typing import Dict, Self
+from typing import Any, Dict, Self
 from .sds import SDS
 from .search import Search
 from .plot import Plot
 from .utilities import (
     validate_date,
 )
-from .database import *
+from .database import db, DatabaseConverter
+from .model import Sds, Station
 
 
 class Convert(Search):
@@ -40,6 +41,8 @@ class Convert(Search):
             save_to_database (bool, optional): if to save to database. Defaults to True.
             plot_seismogram (bool, optional): if to plot the seismogram plots. Defaults to True.
             plot_type (str, optional): type of plot. Defaults to 'dayplot'.
+            force (bool, optional): force to overwrite file and plot. Defaults to False.
+            check_file_integrity (bool, optional): check file integrity. Will try to fix some broken files.
         """
 
         super().__init__(
@@ -83,13 +86,16 @@ class Convert(Search):
 
         self.overwrite(force_overwrite=force)
 
-    def plot_gaps(self) -> Self:
-        """Plot seismogram with gaps."""
-        self._plot_gaps = True
+    def plot_gaps(self, plot_gaps: True) -> Self:
+        """Plot seismogram with gaps.
+
+        This method will take a lot of time to process.
+        """
+        self._plot_gaps = plot_gaps
         return self
 
     def overwrite(self, force_overwrite: bool = False) -> Self:
-        """Force overwrite."""
+        """Force overwrite file and plot."""
         self.force = force_overwrite
         if force_overwrite is True:
             print("⚠️ Overwrite file : True")
@@ -188,6 +194,7 @@ class Convert(Search):
         return self
 
     def reset_database(self, reset_db: bool = False) -> Self:
+        """Empty database. Use with caution."""
         if reset_db is True:
             reset()
         return self
