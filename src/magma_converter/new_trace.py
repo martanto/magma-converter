@@ -19,7 +19,9 @@ def fix_station(trace: Trace, station: str = None) -> str:
         return trace.stats.station
 
 
-def fix_channel(trace: Trace, channel: str = None, directory_structure: str = None) -> str:
+def fix_channel(trace: Trace,
+                channel: str = None,
+                directory_structure: str = None) -> str:
     """Get name and fix channel name.
 
     Args:
@@ -61,8 +63,23 @@ def fix_channel(trace: Trace, channel: str = None, directory_structure: str = No
 
 
 class NewTrace:
-    def __init__(self, trace: Trace, directory_structure: str = None, station: str = None,
-                 channel: str = None, network: str = 'VG', location: str = '00'):
+    def __init__(self,
+                 trace: Trace,
+                 directory_structure: str = None,
+                 station: str = None,
+                 channel: str = None,
+                 network: str = 'VG',
+                 location: str = '00',):
+        """Set a new trace
+
+        Args:
+            trace (Trace): trace
+            directory_structure (str): Directory structure
+            station (str): station code
+            channel (str): channel code
+            network (str): network code. VG as default
+            location (str): location code. 00 as default
+        """
         self.directory_structure = directory_structure
         self.station = fix_station(trace, station).upper()
         self.channel = fix_channel(trace, channel, directory_structure).upper()
@@ -71,6 +88,15 @@ class NewTrace:
         self.trace = self.new_trace(trace)
 
     def new_trace(self, trace: Trace) -> Trace:
+        """Fix trace.
+
+        Args:
+            trace (Trace): trace
+
+        Returns:
+            Trace
+        """
+        # Clipping amplitude
         trace.data = np.where(trace.data == -2 ** 31, 0, trace.data)
         trace.data = trace.data.astype(np.int32)
         trace.stats['station'] = self.station
