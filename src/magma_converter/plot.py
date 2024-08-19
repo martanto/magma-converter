@@ -6,7 +6,7 @@ from matplotlib import pyplot as plt
 from PIL import Image
 from .sds import SDS
 from obspy import Trace, Stream
-from typing import List, Self
+from typing import List, Self, Tuple
 sns.set_style("whitegrid")
 
 
@@ -91,21 +91,23 @@ class Plot:
             Stream | Trace: Stream or trace with zeros replaced with gaps.
         """
         if self.plot_gaps is True:
-            trace.data = np.ma.masked_where(trace.data == 0, trace.data)
+            trace.data = np.ma.masked_equal(trace.data, 0)
             stream: Stream = trace.split()
             return stream
 
-        return trace
+        return trace.split()
 
-    def save(self) -> tuple[str, str]:
+    def save(self) -> Tuple[str, str]:
         """Save plot to file.
 
         Returns:
-            seismogram_image_path (str), thumbnail_image_path (str)
+            seismogram, thumbnail (str, str): seismogram_image_path (str), thumbnail_image_path (str)
         """
         seismogram = os.path.join(self.output_dir, self.filename)
 
         stream = self.replace_zeros_with_gaps(self.trace.copy())
+
+        print(len(stream))
 
         stream.plot(
             type='dayplot',
