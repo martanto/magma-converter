@@ -1,32 +1,7 @@
-from playhouse.migrate import *
 from typing import Any, List, Self
-from .model import Station, Sds
+from .model import db, database, Station, Sds
 import os
 import datetime
-
-models = (Sds, Station)
-
-
-def database(db_name: str = 'magma.db') -> str:
-    """Database location
-
-    Args:
-        db_name: database name. Default magma.db
-
-    Returns:
-        str: Database location
-    """
-    user_dir: str = os.path.expanduser('~')
-    magma_user_dir: str = os.path.join(user_dir, '.magma')
-    os.makedirs(magma_user_dir, exist_ok=True)
-    return os.path.join(magma_user_dir, db_name)
-
-
-db = SqliteDatabase(database=database(), pragmas={
-    'foreign_keys': 1,
-    'journal_mode': 'wal',
-    'cache_size': -32 * 1000
-})
 
 
 def reset() -> bool | None:

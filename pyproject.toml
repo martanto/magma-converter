@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name =  "magma-converter"
-version = "1.7.2"
+version = "1.8.0"
 authors = [
     {name = "Martanto", email = "martanto@live.com"},
     {name = "Devy Kamil Syahbana", email = "devy.syahbana@gmail.com"},
@@ -17,12 +17,13 @@ keywords = ["seismic", "volcano", "volcanology", "convert", "sds", "seiscomp", "
 requires-python = ">=3.10"
 dependencies = [
     "obspy>=1.4.0",
-    "openpyxl",
+    "openpyxl>=3.1.5",
     "pandas>=2.2.2",
     "numpy>=2.0.0",
     "matplotlib>=3.9.0",
     "peewee>=3.17.5",
     "seaborn>=0.13.0",
+    "python-dotenv>=1.0.1",
 ]
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -41,6 +42,7 @@ base = [
     "matplotlib",
     "peewee",
     "seaborn",
+    "python-dotenv",
 ]
 
 [project.urls]

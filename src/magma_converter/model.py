@@ -1,6 +1,26 @@
 from playhouse.migrate import *
-from .database import db
+from .config import config
+import os
 import datetime
+
+
+def database(db_name: str = 'magma.db') -> str:
+    """Database location
+
+    Args:
+        db_name: database name. Default magma.db
+
+    Returns:
+        str: Database location
+    """
+    return os.path.join(config['DATABASE_LOCATION'], db_name)
+
+
+db = SqliteDatabase(database=database(), pragmas={
+    'foreign_keys': 1,
+    'journal_mode': 'wal',
+    'cache_size': -32 * 1000
+})
 
 
 class MagmaBaseModel(Model):

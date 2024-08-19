@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+
 from magma_converter.convert import Convert
 from pkg_resources import get_distribution
 
