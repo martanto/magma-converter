@@ -60,7 +60,7 @@ class Convert(Search):
         self.dates: pd.DatetimeIndex | None = None
 
         self.save_to_database = save_to_database
-        self.database: Database | None = None
+        self.database: DatabaseConverter | None = None
         if save_to_database is True:
             db.connect(reuse_if_open=True)
             db.create_tables([Station, Sds])
@@ -112,7 +112,7 @@ class Convert(Search):
         if self.save_to_database is True:
             print(f"\n💽⌛ Update database..")
             if len(self.success) > 0:
-                self.database = Database(sds_results=self.success).update()
+                self.database = DatabaseConverter(sds_results=self.success).update()
                 print(f"💽✅ Finish updating database!")
             else:
                 print(f"⚠️ Nothing to update in database.")
