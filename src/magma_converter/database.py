@@ -34,6 +34,9 @@ def reset() -> bool | None:
     """
     database_location = database()
     if os.path.exists(database_location):
+        if not db.is_closed():
+            db.close()
+
         os.remove(database_location)
         db.connect(reuse_if_open=True)
         db.create_tables([Station, Sds])
@@ -178,7 +181,7 @@ class DatabaseConverter:
                 'completeness': sds['completeness'],
                 'file_location': sds['file_location'],
                 'file_size': sds['file_size'],
-                'created_at': datetime.datetime.now(tz=datetime.timezone.utc),
+                'updated_at': datetime.datetime.now(tz=datetime.timezone.utc),
             }
         )
 
