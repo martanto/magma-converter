@@ -7,7 +7,7 @@ from .plot import Plot
 from .utilities import (
     validate_date,
 )
-from .database import db, DatabaseConverter
+from .database import db, reset, DatabaseConverter
 from .model import Sds, Station
 
 
