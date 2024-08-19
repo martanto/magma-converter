@@ -107,8 +107,6 @@ class Plot:
 
         stream = self.replace_zeros_with_gaps(self.trace.copy())
 
-        print(len(stream))
-
         stream.plot(
             type='dayplot',
             interval=60,
