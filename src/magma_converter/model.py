@@ -13,7 +13,10 @@ def database(db_name: str = 'magma.db') -> str:
     Returns:
         str: Database location
     """
-    return os.path.join(config['DATABASE_LOCATION'], db_name)
+    database_dir = config['DATABASE_LOCATION']
+    if not os.path.isdir(database_dir):
+        os.makedirs(database_dir)
+    return os.path.join(database_dir, db_name)
 
 
 db = SqliteDatabase(database=database(), pragmas={
