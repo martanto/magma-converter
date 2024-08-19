@@ -23,7 +23,8 @@ class Convert(Search):
                  save_to_database: bool = True,
                  plot_seismogram: bool = True,
                  plot_type: str = 'dayplot',
-                 check_file_integrity: bool = False,):
+                 force: bool = False,
+                 check_file_integrity: bool = False, ):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -68,14 +69,31 @@ class Convert(Search):
 
         self.plot_seismogram = plot_seismogram
         self.plot_type = plot_type
+        self.force: bool = force
+        self._plot_gaps: bool = False
 
         print(f"ℹ️ Input Directory : {input_dir}")
         print(f"ℹ️ Output Directory : {output_directory}")
         print(f"ℹ️ Minimum completeness : {min_completeness}%")
         print(f"ℹ️ Save to database : {save_to_database}")
         print(f"ℹ️ Plot Seismogram/Type : {plot_seismogram}/{plot_type}")
+
         if check_file_integrity is True:
             print('ℹ️ Check file integrity : On')
+
+        self.overwrite(force_overwrite=force)
+
+    def plot_gaps(self) -> Self:
+        """Plot seismogram with gaps."""
+        self._plot_gaps = True
+        return self
+
+    def overwrite(self, force_overwrite: bool = False) -> Self:
+        """Force overwrite."""
+        self.force = force_overwrite
+        if force_overwrite is True:
+            print("⚠️ Overwrite file : True")
+        return self
 
     def between_dates(self, start_date: str, end_date: str) -> Self:
         """Convert seismic between two range of dates.
@@ -143,16 +161,16 @@ class Convert(Search):
                     station=self.station,
                     location=self.location,
                     network=self.network,
+                    force=self.force
                 )
 
                 if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
 
-                    if self.plot_seismogram is True:
-                        Plot(
-                            sds=sds,
-                            plot_type=self.plot_type
-                        ).save()
+                    file_exists: bool = sds.results['file_exists']
+
+                    if (self.plot_seismogram is True) and (file_exists is False):
+                        Plot(sds=sds, plot_type=self.plot_type).plot_with_gaps(plot_gaps=self._plot_gaps).save()
 
                 else:
                     self.failed.append(sds.results)
@@ -169,7 +187,7 @@ class Convert(Search):
         self.new_channel = new_channel
         return self
 
-    def reset_database(self) -> Self:
-        reset()
+    def reset_database(self, reset_db: bool = False) -> Self:
+        if reset_db is True:
+            reset()
         return self
-    
