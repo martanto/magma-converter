@@ -1,7 +1,12 @@
 from typing import Any, List, Self
 from .model import db, database, Station, Sds
+from obspy import read, Trace, UTCDateTime
+from obspy.clients.filesystem.sds import Client
+
 import os
 import datetime
+import pandas as pd
+import numpy as np
 
 
 def reset() -> bool | None:
@@ -53,6 +58,60 @@ class DatabaseConverter:
         self.station_ids: List[int] = []
         self.sds_ids: List[int] = []
 
+    @staticmethod
+    def rescan(sds_root: str,
+               station: str,
+               channel: str,
+               start_date: str,
+               end_date: str,
+               network: str = 'VG',
+               location: str = '00', ) -> List[dict[str, Any]]:
+
+        sds_results: List[dict[str, Any]] =[]
+
+        dates: pd.DatetimeIndex = pd.date_range(start_date, end_date, freq='D')
+
+        nslc: str = f"{network}.{station}.{location}.{channel}"
+
+        __station: dict[str, Any] = {'nslc': nslc,
+                                     'network': network,
+                                     'station': station,
+                                     'channel': channel,
+                                     'location': location}
+
+        station_id = DatabaseConverter.update_station(station=__station)
+        print(f"📌 Station {nslc} updated : id={station_id}")
+
+        for date_obj in dates:
+            year = date_obj.strftime('%Y')
+            julian_day = date_obj.strftime('%j')
+            date_str = date_obj.strftime('%Y-%m-%d')
+
+            filename: str = f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
+            file_location: str = os.path.join(sds_root, year, network, station, f"{channel}.D", filename)
+
+            if os.path.exists(file_location):
+                trace: Trace = read(file_location)[0]
+                completeness: float = (np.count_nonzero(trace.data) / 8640000) * 100
+
+                __sds: dict[str, Any] = {'nslc': trace.id,
+                                         'date': date_str,
+                                         'start_time': trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
+                                         'end_time': trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),
+                                         'completeness': completeness,
+                                         'sampling_rate': trace.stats.sampling_rate,
+                                         'file_location': file_location,
+                                         'file_size': os.stat(file_location).st_size}
+
+                __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
+                sds_results.append(__sds)
+                print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+            else:
+                print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
+
+        return sds_results
+
+
     @property
     def stations(self) -> List[dict[str, Any]]:
         _nslc: List[str] = []
@@ -98,7 +157,15 @@ class DatabaseConverter:
         Returns:
             int: id of the updated station
         """
-        _station, created = Station.get_or_create(**station)
+        _station, created = Station.get_or_create(
+            nslc=station['nslc'],
+            defaults={
+                'network': station['network'],
+                'station': station['station'],
+                'channel': station['channel'],
+                'location': station['location']
+            }
+        )
 
         station_id = _station.get_id()
 
