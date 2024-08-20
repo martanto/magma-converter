@@ -42,14 +42,14 @@ class SDS(NewTrace):
                  channel: str = None,
                  network: str = 'VG',
                  location: str = '00',
-                 force: bool = False,):
+                 force: bool = False, ):
 
         channel = None if channel == '*' else channel
         station = None if station == '*' else station
         location = '00' if location == '*' else location
         network = 'VG' if network == '*' else network
 
-        super().__init__(trace, directory_structure = directory_structure,
+        super().__init__(trace, directory_structure=directory_structure,
                          station=station, channel=channel,
                          network=network, location=location)
 
@@ -85,6 +85,22 @@ class SDS(NewTrace):
                     type='D',
                     location=self.trace.stats.location,
                     julian_date=self.julian_date)
+
+    @property
+    def stations(self) -> Dict[str, Any]:
+        """Returns station information to save on database.
+
+        Returns:
+            Dict[str, Any]
+        """
+        nslc: str = f"{self.network}.{self.station}.{self.location}.{self.channel}"
+        stations: Dict[str, Any] = {'nslc': nslc,
+                                    'network': self.network,
+                                    'station': self.station,
+                                    'channel': self.channel,
+                                    'location': self.location}
+
+        return stations
 
     @property
     def filename(self) -> str:
@@ -167,7 +183,7 @@ class SDS(NewTrace):
             file_location (str): The location of the trace file
         """
         self._results: dict[str, Any] = dict(
-            trace_id=self.trace.id,
+            nslc=self.trace.id,
             date=self.trace.stats.starttime.strftime('%Y-%m-%d'),
             start_time=self.trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
             end_time=self.trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),

@@ -41,7 +41,7 @@ class DatabaseConverter:
         """
         sds_results: SDS success results
             examples:
-            {'trace_id': 'VG.INFR.00.EHZ',
+            {'nslc': 'VG.INFR.00.EHZ',
               'date': '2018-01-01',
               'start_time': '2018-01-01 00:00:00',
               'end_time': '2018-01-01 23:59:59',
@@ -118,11 +118,11 @@ class DatabaseConverter:
         _stations: List[dict[str, Any]] = []
 
         for result in self.sds_results:
-            nslc = result['trace_id']
+            nslc = result['nslc']
 
             if nslc not in _nslc:
                 network, station, channel, location = nslc.split('.')
-                __stations: dict[str, Any] = {'nslc': result['trace_id'], 'network': network, 'station': station,
+                __stations: dict[str, Any] = {'nslc': result['nslc'], 'network': network, 'station': station,
                                               'channel': channel, 'location': location}
                 _nslc.append(nslc)
                 _stations.append(__stations)
@@ -139,7 +139,7 @@ class DatabaseConverter:
         _sds: List[dict[str, Any]] = []
 
         for result in self.sds_results:
-            __sds: dict[str, Any] = {'nslc': result['trace_id'], 'date': result['date'],
+            __sds: dict[str, Any] = {'nslc': result['nslc'], 'date': result['date'],
                                      'start_time': result['start_time'], 'end_time': result['end_time'],
                                      'completeness': result['completeness'], 'sampling_rate': result['sampling_rate'],
                                      'file_location': result['file_location'], 'file_size': result['file_size']}
