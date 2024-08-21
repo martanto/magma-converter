@@ -60,7 +60,7 @@ class SDS(NewTrace):
             output_dir = os.path.join(os.getcwd())
             self.converted_dir = output_dir
 
-        output_dir = os.path.join(output_dir, 'SDS')
+        output_dir = os.path.join(output_dir, 'Converted', 'SDS')
         os.makedirs(output_dir, exist_ok=True)
 
         self.output_dir: str = output_dir
