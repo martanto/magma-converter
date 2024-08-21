@@ -33,7 +33,7 @@ class Plot:
         self.plot_type = plot_type
         self.plot_gaps: bool = False
 
-        output_dir: str = os.path.dirname(sds.path).replace('SDS', 'Seismogram')
+        output_dir: str = os.path.join(sds.converted_dir, 'Seismogram')
         os.makedirs(output_dir, exist_ok=True)
         self.output_dir: str = output_dir
 
