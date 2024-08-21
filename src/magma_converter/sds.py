@@ -54,9 +54,12 @@ class SDS(NewTrace):
                          network=network, location=location)
 
         self._results = None
+        self.converted_dir = output_dir
 
         if output_dir is None:
             output_dir = os.path.join(os.getcwd())
+            self.converted_dir = output_dir
+
         output_dir = os.path.join(output_dir, 'SDS')
         os.makedirs(output_dir, exist_ok=True)
 
