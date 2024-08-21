@@ -66,8 +66,34 @@ class DatabaseConverter:
                end_date: str,
                network: str = 'VG',
                location: str = '00', ) -> List[dict[str, Any]]:
+        """Rescan SDS directory an update database.
 
-        sds_results: List[dict[str, Any]] =[]
+        Args:
+            sds_root: SDS root directory.
+            station: Station name.
+            channel: Channel name.
+            start_date: Start date.
+            end_date: End date.
+            network: Network name.
+            location: Location name.
+
+        Returns:
+            List[dict[str, Any]]
+
+            Examples list of:
+            -----------------
+            {'nslc': 'VG.INFR.00.EHZ',
+              'date': '2018-01-01',
+              'start_time': '2018-01-01 00:00:00',
+              'end_time': '2018-01-01 23:59:59',
+              'sampling_rate': 100.0,
+              'completeness': 99.99770833333334,
+              'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001',
+              'file_size': 1024, # In byte
+              }
+        """
+
+        sds_results: List[dict[str, Any]] = []
 
         dates: pd.DatetimeIndex = pd.date_range(start_date, end_date, freq='D')
 
@@ -110,7 +136,6 @@ class DatabaseConverter:
                 print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
 
         return sds_results
-
 
     @property
     def stations(self) -> List[dict[str, Any]]:
