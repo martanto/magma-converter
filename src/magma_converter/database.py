@@ -59,7 +59,7 @@ class DatabaseConverter:
         self.sds_ids: List[int] = []
 
     @staticmethod
-    def rescan(sds_root: str,
+    def rescan(sds_directory: str,
                station: str,
                channel: str,
                start_date: str,
@@ -69,7 +69,7 @@ class DatabaseConverter:
         """Rescan SDS directory an update database.
 
         Args:
-            sds_root: SDS root directory.
+            sds_directory: SDS directory.
             station: Station name.
             channel: Channel name.
             start_date: Start date.
@@ -114,7 +114,7 @@ class DatabaseConverter:
             date_str = date_obj.strftime('%Y-%m-%d')
 
             filename: str = f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
-            file_location: str = os.path.join(sds_root, year, network, station, f"{channel}.D", filename)
+            file_location: str = os.path.join(sds_directory, year, network, station, f"{channel}.D", filename)
 
             if os.path.exists(file_location):
                 trace: Trace = read(file_location)[0]
