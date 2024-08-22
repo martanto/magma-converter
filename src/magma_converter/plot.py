@@ -4,9 +4,12 @@ import numpy as np
 
 from matplotlib import pyplot as plt
 from PIL import Image
-from .sds import SDS
 from obspy import Trace, Stream
 from typing import List, Self, Tuple
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from .sds import SDS
+
 sns.set_style("whitegrid")
 
 
@@ -14,7 +17,7 @@ class Plot:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
     def __init__(self,
-                 sds: SDS,
+                 sds: "SDS",
                  plot_type: str = 'dayplot'):
         """Plot daily seismogram
 
@@ -24,7 +27,7 @@ class Plot:
         """
         assert type not in self.types, f"Plot type must be between 'normal', 'dayplot', 'relative', 'section'."
 
-        self.sds: SDS = sds
+        self.sds = sds
         self.completeness = sds.results['completeness']
         self.trace: Trace = sds.trace
         self.sampling_rate = sds.results['sampling_rate']
@@ -96,6 +99,9 @@ class Plot:
             return stream
 
         return trace.split()
+
+    def replot_from_sds(self):
+        pass
 
     def save(self) -> Tuple[str, str]:
         """Save plot to file.
