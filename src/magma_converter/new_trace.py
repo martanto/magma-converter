@@ -35,6 +35,9 @@ def fix_channel(trace: Trace,
     if channel is not None:
         return channel
 
+    if directory_structure == 'sds':
+        return trace.stats.channel
+
     if len(trace.stats.channel) == 3:
         if 'EH' in trace.stats.channel:
             return trace.stats.channel
@@ -97,6 +100,7 @@ class NewTrace:
             Trace
         """
         # Clipping amplitude
+        # trace.data = trace.data.clip(-2e30, 2e30)
         trace.data = np.where(trace.data == -2 ** 31, 0, trace.data)
         trace.data = trace.data.astype(np.int32)
         trace.stats['station'] = self.station
