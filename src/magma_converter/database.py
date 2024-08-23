@@ -1,6 +1,6 @@
 from typing import Any, List, Self
 from .model import db, database, Station, Sds
-from obspy import read, Trace, UTCDateTime
+from obspy import read, Trace
 from obspy.clients.filesystem.sds import Client
 
 import os
@@ -57,6 +57,34 @@ class DatabaseConverter:
         self.sds_results = sds_results
         self.station_ids: List[int] = []
         self.sds_ids: List[int] = []
+
+    @staticmethod
+    def rescan_all_stations(sds_directory: str,
+                            start_date: str,
+                            end_date: str,) -> None:
+        """Rescan all stations and update database.
+
+        Args:
+            sds_directory (str): SDS root directory
+            start_date: Start date.
+            end_date: End date.
+
+        Returns:
+            None
+        """
+        client = Client(sds_root=sds_directory)
+        nslc_list = client.get_all_nslc()
+
+        for nslc in nslc_list:
+            network, station, location, channel = nslc
+            print(network, station, location, channel)
+            results = DatabaseConverter.rescan(
+                sds_directory=sds_directory,
+                station=station,
+                channel=channel,
+                start_date=start_date,
+                end_date=end_date,
+            )
 
     @staticmethod
     def rescan(sds_directory: str,
