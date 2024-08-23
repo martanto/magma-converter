@@ -1,12 +1,17 @@
 import seaborn as sns
 import os
 import numpy as np
+import pandas as pd
 
+from .model import Sds
+from plotly_calplot import calplot
+import plotly.express as px
 from matplotlib import pyplot as plt
 from PIL import Image
 from obspy import Trace, Stream
-from typing import List, Self, Tuple
+from typing import Any, Dict, List, Self, Tuple
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from .sds import SDS
 
@@ -131,3 +136,56 @@ class Plot:
         print(f"🏞️ {self.date} :: Seismogram saved to : {seismogram}")
 
         return seismogram, thumbnail
+
+
+class PlotAvailability:
+    def __init__(self,
+                 station: str,
+                 channel: str,
+                 network: str = 'VG',
+                 location: str = '00', ):
+        self.station: str = station
+        self.channel: str = channel
+        self.network: str = network
+        self.location: str = location
+        self.nslc: str = f"{network}.{station}.{location}.{channel}"
+
+    @property
+    def df(self) -> pd.DataFrame:
+        df = pd.DataFrame.from_records(self.sds_list, index='id')
+        df.sort_values(by=['date'], inplace=True)
+        return df
+
+    @property
+    def output_dir(self) -> str:
+        output_dir: str = os.path.join(os.getcwd(), 'output', 'figures')
+        os.makedirs(output_dir, exist_ok=True)
+        return output_dir
+
+    @property
+    def sds_list(self) -> List[Dict[str, Any]]:
+        sds_list = []
+
+        sds_dicts = Sds.select().where(Sds.nslc == self.nslc)
+        _sds_list = [dict(sds_dict) for sds_dict in sds_dicts.dicts()]
+
+        for sds in _sds_list:
+            _sds = {
+                'id': sds['id'],
+                'nslc': sds['nslc'],
+                'date': str(sds['date']),
+                'start_time': str(sds['start_time']),
+                'end_time': str(sds['end_time']),
+                'completeness': float(sds['completeness']),
+                'sampling_rate': float(sds['sampling_rate']),
+                'file_location': sds['file_location'],
+                'file_size': sds['file_size'],
+                'created_at': str(sds['created_at']),
+                'updated_at': str(sds['updated_at']),
+            }
+            sds_list.append(_sds)
+
+        return sds_list
+
+    def save(self):
+        pass
