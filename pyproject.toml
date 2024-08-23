@@ -24,6 +24,7 @@ dependencies = [
     "peewee>=3.17.5",
     "seaborn>=0.13.0",
     "python-dotenv>=1.0.1",
+    "kaleido>=0.2.1",
     "plotly-calplot@git+https://github.com/martanto/plotly-calplot",
 ]
 classifiers = [
