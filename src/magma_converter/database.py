@@ -133,6 +133,10 @@ class DatabaseConverter:
                                      'channel': channel,
                                      'location': location}
 
+        db.connect(reuse_if_open=True)
+        db.create_tables([Station, Sds])
+        db.close()
+
         station_id = DatabaseConverter.update_station(station=__station)
         print(f"📌 Station {nslc} updated : id={station_id}")
 
