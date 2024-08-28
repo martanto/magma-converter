@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name =  "magma-converter"
-version = "1.8.0"
+version = "1.8.1"
 authors = [
     {name = "Martanto", email = "martanto@live.com"},
     {name = "Devy Kamil Syahbana", email = "devy.syahbana@gmail.com"},
@@ -45,6 +45,9 @@ base = [
     "peewee",
     "seaborn",
     "python-dotenv",
+    "python-dotenv",
+    "kaleido",
+    "plotly-calplot@git+https://github.com/martanto/plotly-calplot",
 ]
 
 [project.urls]

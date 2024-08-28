@@ -64,7 +64,13 @@ class Search:
         if "No file matching" in str(error):
             return False
 
+        if "cannot find the path specified" in str(error):
+            return False
+
         path_file = str(error).split('file ')[-1]
+
+        if len(path_file) == 0:
+            return False
 
         output_dir = os.path.dirname(path_file)
         file_error = f"{prefix}_{os.path.basename(path_file)}"
