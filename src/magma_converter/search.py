@@ -1,4 +1,5 @@
 import os
+import glob
 
 from datetime import datetime, timedelta
 from obspy import Stream, read, UTCDateTime
@@ -45,14 +46,14 @@ class Search:
         self.check_file_integrity = check_file_integrity
 
     def check_integrity(self,
-                        error: Exception,
+                        seismic_dir: str,
                         prefix: str = 'ERROR',
                         input_dir: str = None,
-                        channel: str = None) -> bool | None:
+                        channel: str = None) -> None:
         """Check file integrity
 
         Args:
-            error (Exception): error
+            seismic_dir: Seismic directory
             prefix (str): prefix. Default 'ERROR'
             input_dir (str): input directory path
             channel (str): input channel name. For SAC
@@ -60,32 +61,36 @@ class Search:
         Returns:
             None
         """
-        # Return False if stream is empty
-        if "No file matching" in str(error):
-            return False
+        seismic_files: List[str] = glob.glob(seismic_dir)
+        error_list: List[str] = []
 
-        if "cannot find the path specified" in str(error):
-            return False
+        if len(seismic_files) > 0:
+            for seismic_file in seismic_files:
+                try:
+                    read(seismic_file, headonly=True)
+                except Exception as e:
+                    if len(str(e)) > 0:
+                        error_list.append(seismic_file)
 
-        path_file = str(error).split('file ')[-1]
+        if len(error_list) > 0:
+            for error_file in error_list:
+                _basedir: str = os.path.dirname(error_file)
+                _basename: str = os.path.basename(error_file)
 
-        if len(path_file) == 0:
-            return False
+                _file_error = f"{prefix}_{_basename}"
+                if channel is not None:
+                    _file_error = _file_error.replace('.', '__')
 
-        output_dir = os.path.dirname(path_file)
-        file_error = f"{prefix}_{os.path.basename(path_file)}"
+                if input_dir is not None:
+                    _basedir: str = self.input_dir
 
-        if channel is not None:
-            file_error = file_error.replace('.', '__')
+                _fix_file: str = os.path.join(_basedir, _file_error)
 
-        if input_dir is not None:
-            output_dir: str = self.input_dir
-
-        # Rename it. Add ERROR as prefix
-        os.rename(
-            path_file,
-            os.path.join(output_dir, file_error)
-        )
+                os.rename(
+                    error_file,
+                    _fix_file
+                )
+                print(f"⚠️➡️ {error_file} -> {_fix_file}")
 
         return None
 
@@ -137,14 +142,11 @@ class Search:
                     stream = stream + temp_stream
                     stream = stream.select(**self.select)
                 except Exception as e:
-                    print(f'⛔ {date_str} - self.seisan() :: {e}')
+                    print(f'⛔ {date_str} - self.sac() :: {e}')
                     if self.check_file_integrity is True:
                         print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                        if self.check_integrity(error=e, channel=channel) is False:
-                            print(f"⛔ {date_str} :: File is EMPTY.")
-                            break
-                    else:
-                        break
+                        self.check_integrity(seismic_dir=seismic_dir, channel=channel)
+                    break
                 else:
                     break
 
@@ -181,11 +183,8 @@ class Search:
                 print(f'⛔ {date_str} - self.seisan() :: {e}')
                 if self.check_file_integrity is True:
                     print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                    if self.check_integrity(error=e) is False:
-                        print(f"⛔ {date_str} :: File is EMPTY.")
-                        break
-                else:
-                    break
+                    self.check_integrity(seismic_dir=seismic_dir)
+                break
             else:
                 break
 
