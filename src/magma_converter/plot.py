@@ -149,12 +149,12 @@ class PlotAvailability:
         self.network: str = network
         self.location: str = location
         self.nslc: str = f"{network}.{station}.{location}.{channel}"
+        self._df: pd.DataFrame = pd.DataFrame.from_records(self.sds_list, index='id')
 
     @property
     def df(self) -> pd.DataFrame:
-        df = pd.DataFrame.from_records(self.sds_list, index='id')
-        df.sort_values(by=['date'], inplace=True)
-        return df
+        self._df.sort_values(by=['date'], inplace=True)
+        return self._df
 
     @property
     def output_dir(self) -> str:
@@ -186,6 +186,20 @@ class PlotAvailability:
             sds_list.append(_sds)
 
         return sds_list
+
+    def filter(self, start_date: str, end_date: str) -> Self:
+        """Filter data by start and end dates.
+
+        Args:
+            start_date (str): Start date in YYYY-MM-DD format.
+            end_date (str): End date in YYYY-MM-DD format.
+
+        Returns:
+            Self
+        """
+        df = self.df
+        self._df = df[(df['date'] > start_date) & (df['date'] < end_date)]
+        return self
 
     def save(self):
         pass
