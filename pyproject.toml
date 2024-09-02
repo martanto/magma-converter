@@ -24,8 +24,9 @@ dependencies = [
     "peewee>=3.17.5",
     "seaborn>=0.13.0",
     "python-dotenv>=1.0.1",
+    "pytz>=2024.1",
     "kaleido>=0.2.1",
-    "plotly-calplot@git+https://github.com/martanto/plotly-calplot",
+    "plotly>=5.23.0",
 ]
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -44,8 +45,9 @@ base = [
     "peewee",
     "seaborn",
     "python-dotenv",
+    "pytz",
     "kaleido",
-    "plotly-calplot@git+https://github.com/martanto/plotly-calplot",
+    "plotly",
 ]
 
 [project.urls]

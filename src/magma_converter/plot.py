@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from .model import Sds
-from plotly_calplot import calplot
+from .plotly_calplot import calplot
 import plotly.express as px
 from matplotlib import pyplot as plt
 from PIL import Image
