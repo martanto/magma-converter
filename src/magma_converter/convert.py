@@ -1,13 +1,14 @@
 import pandas as pd
 
-from typing import Dict, Self
+from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
 from .plot import Plot
 from .utilities import (
     validate_date,
 )
-from .database import *
+from .database import db, reset, DatabaseConverter
+from .model import Sds, Station
 
 
 class Convert(Search):
@@ -40,6 +41,8 @@ class Convert(Search):
             save_to_database (bool, optional): if to save to database. Defaults to True.
             plot_seismogram (bool, optional): if to plot the seismogram plots. Defaults to True.
             plot_type (str, optional): type of plot. Defaults to 'dayplot'.
+            force (bool, optional): force to overwrite file and plot. Defaults to False.
+            check_file_integrity (bool, optional): check file integrity. Will try to fix some broken files.
         """
 
         super().__init__(
@@ -61,7 +64,6 @@ class Convert(Search):
         self.dates: pd.DatetimeIndex | None = None
 
         self.save_to_database = save_to_database
-        self.database: DatabaseConverter | None = None
         if save_to_database is True:
             db.connect(reuse_if_open=True)
             db.create_tables([Station, Sds])
@@ -71,6 +73,9 @@ class Convert(Search):
         self.plot_type = plot_type
         self.force: bool = force
         self._plot_gaps: bool = False
+
+        self.station_ids: List[int] = []
+        self.sds_ids: List[int] = []
 
         print(f"ℹ️ Input Directory : {input_dir}")
         print(f"ℹ️ Output Directory : {output_directory}")
@@ -83,13 +88,16 @@ class Convert(Search):
 
         self.overwrite(force_overwrite=force)
 
-    def plot_gaps(self) -> Self:
-        """Plot seismogram with gaps."""
-        self._plot_gaps = True
+    def plot_gaps(self, plot_gaps: True) -> Self:
+        """Plot seismogram with gaps.
+
+        This method will take a lot of time to process.
+        """
+        self._plot_gaps = plot_gaps
         return self
 
     def overwrite(self, force_overwrite: bool = False) -> Self:
-        """Force overwrite."""
+        """Force overwrite file and plot."""
         self.force = force_overwrite
         if force_overwrite is True:
             print("⚠️ Overwrite file : True")
@@ -126,15 +134,6 @@ class Convert(Search):
             # Update self.success and self.failed
             self._run(date_str)
 
-        # Save to database
-        if self.save_to_database is True:
-            print(f"\n💽⌛ Update database..")
-            if len(self.success) > 0:
-                self.database = DatabaseConverter(sds_results=self.success).update()
-                print(f"💽✅ Finish updating database!")
-            else:
-                print(f"⚠️ Nothing to update in database.")
-
         return self
 
     def _run(self, date_str: str, **kwargs) -> None:
@@ -147,6 +146,7 @@ class Convert(Search):
         Returns:
             None
         """
+        print(f"⌛ {date_str} :: Converting...")
         min_completeness = self.min_completeness
         stream = self.search(date_str)
         for trace in stream:
@@ -172,8 +172,18 @@ class Convert(Search):
                     if (self.plot_seismogram is True) and (file_exists is False):
                         Plot(sds=sds, plot_type=self.plot_type).plot_with_gaps(plot_gaps=self._plot_gaps).save()
 
+                    if self.save_to_database is True:
+                        station_id: int = DatabaseConverter.update_station(station=sds.stations)
+                        sds_id: int = DatabaseConverter.update_sds(sds=sds.results)
+                        self.station_ids.append(station_id)
+                        self.sds_ids.append(sds_id)
+                        print(f"💽 {date_str} :: Database updated. Station id: {station_id}. SDS id: {sds_id}")
+
                 else:
                     self.failed.append(sds.results)
+
+        print(f"✅ {date_str} :: Done!")
+        print(f"======================")
 
     def fix_channel_to(self, new_channel: str) -> Self:
         """Fix channel name
@@ -188,6 +198,7 @@ class Convert(Search):
         return self
 
     def reset_database(self, reset_db: bool = False) -> Self:
+        """Empty database. Use with caution."""
         if reset_db is True:
             reset()
         return self
