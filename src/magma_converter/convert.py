@@ -15,7 +15,7 @@ class Convert(Search):
     def __init__(self,
                  input_dir: str,
                  directory_structure: str,
-                 network: str = 'VG',
+                 network: str = '*',
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',

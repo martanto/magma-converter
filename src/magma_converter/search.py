@@ -47,12 +47,14 @@ class Search:
 
     def check_integrity(self,
                         seismic_dir: str,
+                        seismic_files: List[str] = None,
                         prefix: str = 'ERROR',
                         input_dir: str = None,
                         channel: str = None) -> None:
-        """Check file integrity
+        """Check file integrity. Fix some error.
 
         Args:
+            seismic_files: List of seismic files
             seismic_dir: Seismic directory
             prefix (str): prefix. Default 'ERROR'
             input_dir (str): input directory path
@@ -61,7 +63,9 @@ class Search:
         Returns:
             None
         """
-        seismic_files: List[str] = glob.glob(seismic_dir)
+        if seismic_files is None:
+            seismic_files: List[str] = glob.glob(seismic_dir)
+
         error_list: List[str] = []
 
         if len(seismic_files) > 0:
@@ -125,7 +129,7 @@ class Search:
 
         channels: List[str] = [self.channel]
         if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['H', 'EH']
+            channels: List[str] = ['EH', 'H']
 
         _date_str: str = date_str.replace('-', '')
         _date_str = f"{_date_str}*"
@@ -136,19 +140,28 @@ class Search:
         for channel in channels:
             seismic_dir: str = os.path.join(self.input_dir, yyyy_mm, _date_str, f"*.{channel}*")
 
-            while True:
-                try:
-                    temp_stream: Stream = read(seismic_dir)
-                    stream = stream + temp_stream
-                    stream = stream.select(**self.select)
-                except Exception as e:
-                    print(f'⛔ {date_str} - self.sac() :: {e}')
-                    if self.check_file_integrity is True:
-                        print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                        self.check_integrity(seismic_dir=seismic_dir, channel=channel)
-                    break
-                else:
-                    break
+            seismic_files: List[str] = glob.glob(seismic_dir)
+
+            if len(seismic_files) > 0:
+                for seismic_file in seismic_files:
+                    while True:
+                        try:
+                            temp_stream: Stream = read(seismic_file)
+                            stream = stream + temp_stream
+                        except Exception as e:
+                            print(f'⛔ {date_str} - self.sac() :: {e}')
+                            if self.check_file_integrity is True:
+                                print(f"⚠️ {date_str} - Checking integrity :: {e}")
+                                self.check_integrity(
+                                    seismic_dir=seismic_dir,
+                                    seismic_files=seismic_files,
+                                    channel=channel)
+                            break
+                        else:
+                            break
+
+        if len(stream) > 0:
+            stream = stream.select(**self.select)
 
         return stream
 
@@ -188,6 +201,48 @@ class Search:
             else:
                 break
 
+        return stream
+
+    def dieng(self, date_str: str) -> Stream:
+        """Read dieng data structure.
+
+        Dieng has 2 format: Seisan and SAC
+        1. SAC from 2013-08-12 to 2021-09-15
+        2. Seisan from 2021-03-26 to 2023-10-16
+        3. SAC 2023-10-16 to 2024-08-15
+
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        current_date_obj = datetime.strptime(date_str, '%Y-%m-%d')
+
+        sac_dates = [
+            ['2013-08-12', '2021-03-25'],
+            ['2023-10-16', '2024-08-15'],
+        ]
+
+        seisan_dates = [
+            ['2023-10-16', '2024-08-15'],
+        ]
+
+        for sac_date in sac_dates:
+            start_date = datetime.strptime(sac_date[0], '%Y-%m-%d')
+            end_date = datetime.strptime(sac_date[1], '%Y-%m-%d')
+            if current_date_obj <= start_date <= end_date:
+                stream: Stream = self.sac(date_str)
+                return stream
+
+        for seisan_date in seisan_dates:
+            start_date = datetime.strptime(seisan_date[0], '%Y-%m-%d')
+            end_date = datetime.strptime(seisan_date[1], '%Y-%m-%d')
+            if current_date_obj <= start_date <= end_date:
+                stream: Stream = self.seisan(date_str)
+                return stream
+
+        stream: Stream = self.sac(date_str)
         return stream
 
     def ijen(self, date_str: str) -> Stream:
@@ -274,8 +329,11 @@ class Search:
         stream: Stream = Stream()
         directory_structure: str = self.directory_structure
 
-        if directory_structure in ['ijen']:
+        if directory_structure in directory_structures_group['ijen']:
             stream = self.ijen(date_str)
+
+        if directory_structure in directory_structures_group['dieng']:
+            stream = self.dieng(date_str)
 
         if directory_structure in ['idds']:
             stream = self.idds(date_str)
