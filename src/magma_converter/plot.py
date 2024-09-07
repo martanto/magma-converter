@@ -4,15 +4,17 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 
-from pandas.errors import EmptyDataError
-from plotly import graph_objects as go
 from .model import Sds
 from .plotly_calplot import calplot
+from pandas.errors import EmptyDataError
+from plotly import graph_objects as go
 from matplotlib import pyplot as plt
 from PIL import Image
 from obspy import Trace, Stream
+from obspy.clients.filesystem.sds import Client
 from typing import Any, Dict, List, Self, Tuple
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from .sds import SDS
@@ -20,7 +22,7 @@ if TYPE_CHECKING:
 sns.set_style("whitegrid")
 
 
-class Plot:
+class PlotSeismogram:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
     def __init__(self,
@@ -107,8 +109,16 @@ class Plot:
 
         return trace.split()
 
-    def replot_from_sds(self):
-        pass
+    @staticmethod
+    def replot_from_sds(sds_directory: str,
+                        start_date: str,
+                        end_date: str, ) -> None:
+
+        client = Client(sds_root=sds_directory)
+        nslc_list = client.get_all_nslc()
+
+        for nslc in nslc_list:
+            network, station, location, channel = nslc
 
     def save(self) -> Tuple[str, str]:
         """Save plot to file.
@@ -236,7 +246,7 @@ class PlotAvailability:
             colorscale=px.colors.diverging.RdYlGn,
         ).update_layout(
             self.axis,
-            title = title,
+            title=title,
         ).update_traces(
             showscale=True,
             selector=dict(type='heatmap'),
@@ -269,7 +279,7 @@ class PlotAvailability:
         y_axes = {}
 
         for index, year in enumerate(years):
-            key = "yaxis" if index == 0 else f"yaxis{index+1}"
+            key = "yaxis" if index == 0 else f"yaxis{index + 1}"
             y_axes[key] = {}
             y_axes[key]['title'] = f"{year}"
 
@@ -283,10 +293,9 @@ class PlotAvailability:
             Dict[str, Dict[str, str]]
         """
         years = self.unique_years
-        ticktext = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug',
-                    'Sept','Okt','Nov','Dec']
+        ticktext = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
+                    'Sept', 'Okt', 'Nov', 'Dec']
         x_axes = {}
-
 
         for index, year in enumerate(years):
             key = "xaxis" if index == 0 else f"xaxis{index + 1}"
@@ -343,4 +352,3 @@ class PlotAvailability:
         except Exception as e:
             print(f"⛔ {e}")
             return False
-
