@@ -150,6 +150,8 @@ class PlotAvailability:
         self.location: str = location
         self.nslc: str = f"{network}.{station}.{location}.{channel}"
         self._df: pd.DataFrame = pd.DataFrame.from_records(self.sds_list, index='id')
+        self.start_date: str = self.df['date'].min()
+        self.end_date: str = self.df['date'].max()
 
     @property
     def df(self) -> pd.DataFrame:
@@ -199,7 +201,13 @@ class PlotAvailability:
         """
         df = self.df
         self._df = df[(df['date'] > start_date) & (df['date'] < end_date)]
+        self.start_date = start_date
+        self.end_date = end_date
         return self
 
-    def save(self):
+    def save(self, filename: str = None):
+        if filename is None:
+            filename = f"availability_{self.nslc}_{self.start_date}-{self.end_date}.jpg"
+
+        filepath = os.path.join(self.output_dir, filename)
         pass
