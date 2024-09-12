@@ -2,15 +2,19 @@ import seaborn as sns
 import os
 import numpy as np
 import pandas as pd
+import plotly.express as px
 
 from .model import Sds
 from .plotly_calplot import calplot
-import plotly.express as px
+from pandas.errors import EmptyDataError
+from plotly import graph_objects as go
 from matplotlib import pyplot as plt
 from PIL import Image
 from obspy import Trace, Stream
+from obspy.clients.filesystem.sds import Client
 from typing import Any, Dict, List, Self, Tuple
 from typing import TYPE_CHECKING
+
 
 if TYPE_CHECKING:
     from .sds import SDS
@@ -18,7 +22,7 @@ if TYPE_CHECKING:
 sns.set_style("whitegrid")
 
 
-class Plot:
+class PlotSeismogram:
     types: List[str] = ['normal', 'dayplot', 'relative', 'section']
 
     def __init__(self,
@@ -105,8 +109,16 @@ class Plot:
 
         return trace.split()
 
-    def replot_from_sds(self):
-        pass
+    @staticmethod
+    def replot_from_sds(sds_directory: str,
+                        start_date: str,
+                        end_date: str, ) -> None:
+
+        client = Client(sds_root=sds_directory)
+        nslc_list = client.get_all_nslc()
+
+        for nslc in nslc_list:
+            network, station, location, channel = nslc
 
     def save(self) -> Tuple[str, str]:
         """Save plot to file.
@@ -149,25 +161,56 @@ class PlotAvailability:
         self.network: str = network
         self.location: str = location
         self.nslc: str = f"{network}.{station}.{location}.{channel}"
+        self._df: pd.DataFrame = pd.DataFrame.from_records(self.sds_list, index='id')
+        self.start_date: pd.Timestamp = self.df['date'].min()
+        self.end_date: pd.Timestamp = self.df['date'].max()
+
+    @property
+    def unique_years(self) -> List[int]:
+        """Get list of unique years
+
+        Returns:
+            List[int]
+        """
+        return list(self.df['date'].dt.year.unique())
 
     @property
     def df(self) -> pd.DataFrame:
-        df = pd.DataFrame.from_records(self.sds_list, index='id')
+        """Get plot dataframe
+
+        Returns:
+            pd.DataFrame
+        """
+        df = self._df
+        df['date'] = pd.to_datetime(df['date'])
         df.sort_values(by=['date'], inplace=True)
         return df
 
     @property
     def output_dir(self) -> str:
+        """Output directory
+
+        Returns:
+            str
+        """
         output_dir: str = os.path.join(os.getcwd(), 'output', 'figures')
         os.makedirs(output_dir, exist_ok=True)
         return output_dir
 
     @property
     def sds_list(self) -> List[Dict[str, Any]]:
+        """Get list of SDS from database
+
+        Returns:
+            List[Dict[str, Any]]
+        """
         sds_list = []
 
         sds_dicts = Sds.select().where(Sds.nslc == self.nslc)
         _sds_list = [dict(sds_dict) for sds_dict in sds_dicts.dicts()]
+
+        if len(_sds_list) == 0:
+            raise EmptyDataError(f"⛔ No data for {self.nslc}. Check your station parameters.")
 
         for sds in _sds_list:
             _sds = {
@@ -187,5 +230,125 @@ class PlotAvailability:
 
         return sds_list
 
-    def save(self):
-        pass
+    @property
+    def figure(self) -> go.Figure:
+        """Plotly graph_object figure
+
+        Returns:
+            go.Figure
+        """
+        title = f"{self.nslc} {self.start_date}-{self.end_date}"
+
+        figure: go.Figure = calplot(
+            data=self.df,
+            x="date",
+            y="completeness",
+            colorscale=px.colors.diverging.RdYlGn,
+        ).update_layout(
+            self.axis,
+            title=title,
+        ).update_traces(
+            showscale=True,
+            selector=dict(type='heatmap'),
+            zmax=100,
+            zmin=0,
+        )
+
+        return figure
+
+    @property
+    def axis(self) -> Dict[str, Dict[str, str]]:
+        """Update all axis values
+
+        Returns:
+            Dict[str, Dict[str, str]]
+        """
+        axes = self.yaxis
+        axes.update(self.xaxis)
+
+        return axes
+
+    @property
+    def yaxis(self) -> Dict[str, Dict[str, str]]:
+        """Set label for yaxis
+
+        Returns:
+            Dict[str, Dict[str, str]]
+        """
+        years = self.unique_years
+        y_axes = {}
+
+        for index, year in enumerate(years):
+            key = "yaxis" if index == 0 else f"yaxis{index + 1}"
+            y_axes[key] = {}
+            y_axes[key]['title'] = f"{year}"
+
+        return y_axes
+
+    @property
+    def xaxis(self) -> Dict[str, Dict[str, str]]:
+        """Xaxis ticktext values
+
+        Returns:
+            Dict[str, Dict[str, str]]
+        """
+        years = self.unique_years
+        ticktext = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
+                    'Sept', 'Okt', 'Nov', 'Dec']
+        x_axes = {}
+
+        for index, year in enumerate(years):
+            key = "xaxis" if index == 0 else f"xaxis{index + 1}"
+            x_axes[key] = {}
+            x_axes[key]['ticktext'] = ticktext
+
+        return x_axes
+
+    def filter(self, start_date: str, end_date: str) -> Self:
+        """Filter data by start and end dates.
+
+        Args:
+            start_date (str): Start date in YYYY-MM-DD format.
+            end_date (str): End date in YYYY-MM-DD format.
+
+        Returns:
+            Self
+        """
+        df = self.df
+        self._df = df[(df['date'] > start_date) & (df['date'] < end_date)]
+        self.start_date = start_date
+        self.end_date = end_date
+        return self
+
+    def show(self) -> None:
+        """Show figure
+
+        Returns:
+            None
+        """
+        self.figure.show()
+
+    def save(self, filename: str = None, filetype: str = 'jpg') -> bool:
+        """Save figure
+
+        Args:
+            filename: Filename
+            filetype: File type
+
+        Returns:
+            bool
+        """
+        if filename is None:
+            start_date = self.start_date.strftime('%Y-%m-%d')
+            end_date = self.end_date.strftime('%Y-%m-%d')
+            filename = f"availability_{self.nslc}_{start_date}-{end_date}.{filetype}"
+
+        filepath = os.path.join(self.output_dir, filename)
+
+        try:
+            self.figure.write_image(filepath)
+            print(f"🏞️ Saved to: {filepath}")
+            return True
+        except Exception as e:
+            print(f"⛔ {e}")
+            return False

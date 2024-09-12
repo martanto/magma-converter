@@ -3,7 +3,7 @@ import pandas as pd
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
-from .plot import Plot
+from .plot import PlotSeismogram
 from .utilities import (
     validate_date,
 )
@@ -15,7 +15,7 @@ class Convert(Search):
     def __init__(self,
                  input_dir: str,
                  directory_structure: str,
-                 network: str = 'VG',
+                 network: str = '*',
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',
@@ -170,7 +170,7 @@ class Convert(Search):
                     file_exists: bool = sds.results['file_exists']
 
                     if (self.plot_seismogram is True) and (file_exists is False):
-                        Plot(sds=sds, plot_type=self.plot_type).plot_with_gaps(plot_gaps=self._plot_gaps).save()
+                        PlotSeismogram(sds=sds, plot_type=self.plot_type).plot_with_gaps(plot_gaps=self._plot_gaps).save()
 
                     if self.save_to_database is True:
                         station_id: int = DatabaseConverter.update_station(station=sds.stations)
