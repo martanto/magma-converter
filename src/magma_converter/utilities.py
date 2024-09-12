@@ -22,6 +22,7 @@ volcano_codes: List[str] = [
     'smr',
     'sop',
     'tam',
+    'tan',
 ]
 
 _directory_groups: List[str] = [
@@ -50,6 +51,7 @@ _directory_structures: List[str] = [
     'semeru',
     'soputan',
     'tambora',
+    'tandikat',
 ]
 
 directory_structures_group: Dict[str, List[str]] = {
@@ -70,6 +72,7 @@ directory_structures_group: Dict[str, List[str]] = {
         'lam', 'lamongan',
         'pap', 'papandayan',
         'smr', 'semeru',
+        'tan', 'tandikat',
     ],
     'dieng': [
         'die', 'dieng',

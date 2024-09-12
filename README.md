@@ -25,6 +25,7 @@ pip install magma-converter
 | Semeru             | `smr`,`semeru`                                   | SAC         |
 | Soputan            | `sop`,`soputan`                                  | Seisan      |
 | Tambora            | `tam`,`tambora`                                  | Seisan      |
+| Tandikat           | `tan`,`tandikat`                                 | SAC         |
 
 *) Special case
 
