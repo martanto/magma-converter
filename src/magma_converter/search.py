@@ -19,7 +19,7 @@ class Search:
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',
-                 check_file_integrity: bool = False,):
+                 check_file_integrity: bool = False, ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -186,7 +186,7 @@ class Search:
         wildcard: str = "{}*".format(date_str)
         seismic_dir: str = os.path.join(self.input_dir, wildcard)
 
-        stream : Stream = Stream()
+        stream: Stream = Stream()
 
         while True:
             try:
@@ -329,19 +329,19 @@ class Search:
         stream: Stream = Stream()
         directory_structure: str = self.directory_structure
 
-        if directory_structure in directory_structures_group['ijen']:
+        if directory_structure == 'ijen' or directory_structure in directory_structures_group['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in directory_structures_group['dieng']:
+        if directory_structure == 'dieng' or directory_structure in directory_structures_group['dieng']:
             stream = self.dieng(date_str)
 
-        if directory_structure in ['idds']:
+        if directory_structure == 'idds' or directory_structure in ['idds']:
             stream = self.idds(date_str)
 
-        if directory_structure in directory_structures_group['seisan']:
+        if directory_structure == 'seisan' or directory_structure in directory_structures_group['seisan']:
             stream = self.seisan(date_str)
 
-        if directory_structure in directory_structures_group['sac']:
+        if directory_structure == 'sac' or directory_structure in directory_structures_group['sac']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")
