@@ -1,6 +1,7 @@
 import os
 import glob
 
+from obspy.clients.filesystem.sds import Client
 from datetime import datetime, timedelta
 from obspy import Stream, read, UTCDateTime
 from typing import List
@@ -19,7 +20,7 @@ class Search:
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',
-                 check_file_integrity: bool = False,):
+                 check_file_integrity: bool = False, ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -32,7 +33,8 @@ class Search:
             check_file_integrity (bool, optional): check file integrity. Defaults to False.
         """
         self.input_dir = input_dir
-        self.directory_structure = validate_directory_structure(directory_structure)
+        self.directory_structure = validate_directory_structure(directory_structure) if directory_structure != 'sds' \
+            else directory_structure
         self.network = network
         self.station = station
         self.channel = channel
@@ -186,7 +188,7 @@ class Search:
         wildcard: str = "{}*".format(date_str)
         seismic_dir: str = os.path.join(self.input_dir, wildcard)
 
-        stream : Stream = Stream()
+        stream: Stream = Stream()
 
         while True:
             try:
@@ -317,6 +319,33 @@ class Search:
 
         return stream
 
+    def sds(self, date_str: str) -> Stream:
+        """Read SDS Data structure
+
+        Args:
+            date_str: Date string in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        start_time: UTCDateTime = UTCDateTime(f"{date_str}T00:00:00")
+        end_time: UTCDateTime = UTCDateTime(f"{date_str}T23:59:59")
+
+        client = Client(sds_root=self.input_dir)
+        stream: Stream = client.get_waveforms(
+            station=self.station,
+            channel=self.channel,
+            network=self.network,
+            location=self.location,
+            starttime=start_time,
+            endtime=end_time,
+        )
+
+        if len(stream) > 0:
+            return stream
+
+        return Stream()
+
     def search(self, date_str: str) -> Stream:
         """Search seismic data structure.
 
@@ -327,21 +356,25 @@ class Search:
             Stream: Stream object
         """
         stream: Stream = Stream()
-        directory_structure: str = self.directory_structure
+        directory_structure: str = self.directory_structure.lower()
 
-        if directory_structure in directory_structures_group['ijen']:
+        if directory_structure == 'sds':
+            stream = self.sds(date_str)
+            return stream
+
+        if directory_structure == 'ijen' or directory_structure in directory_structures_group['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in directory_structures_group['dieng']:
+        if directory_structure == 'dieng' or directory_structure in directory_structures_group['dieng']:
             stream = self.dieng(date_str)
 
-        if directory_structure in ['idds']:
+        if directory_structure == 'idds' or directory_structure in ['idds']:
             stream = self.idds(date_str)
 
-        if directory_structure in directory_structures_group['seisan']:
+        if directory_structure == 'seisan' or directory_structure in directory_structures_group['seisan']:
             stream = self.seisan(date_str)
 
-        if directory_structure in directory_structures_group['sac']:
+        if directory_structure == 'sac' or directory_structure in directory_structures_group['sac']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")

@@ -130,24 +130,27 @@ class PlotSeismogram:
 
         stream = self.replace_zeros_with_gaps(self.trace.copy())
 
-        stream.plot(
-            type='dayplot',
-            interval=60,
-            one_tick_per_line=True,
-            color=['k'],
-            outfile=seismogram,
-            number_of_ticks=13,
-            size=(1600, 900),
-            title=self.title
-        )
+        try:
+            stream.plot(
+                type='dayplot',
+                interval=60,
+                one_tick_per_line=True,
+                color=['k'],
+                outfile=seismogram,
+                number_of_ticks=13,
+                size=(1600, 900),
+                title=self.title
+            )
 
-        plt.close('all')
+            plt.close('all')
 
-        thumbnail = self.thumbnail(seismogram)
+            thumbnail = self.thumbnail(seismogram)
 
-        print(f"🏞️ {self.date} :: Seismogram saved to : {seismogram}")
+            print(f"🏞️ {self.date} :: Seismogram saved to : {seismogram}")
 
-        return seismogram, thumbnail
+            return seismogram, thumbnail
+        except Exception as e:
+            print(f"❌ Error save plot in: {seismogram}. {e}")
 
 
 class PlotAvailability:
