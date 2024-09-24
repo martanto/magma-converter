@@ -1,5 +1,6 @@
 import pandas as pd
 
+from magma_database import Sds, Station
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
@@ -8,7 +9,6 @@ from .utilities import (
     validate_date,
 )
 from .database import db, reset, DatabaseConverter
-from .model import Sds, Station
 
 
 class Convert(Search):

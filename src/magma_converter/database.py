@@ -1,5 +1,6 @@
 from typing import Any, List, Self
-from .model import db, database, Station, Sds
+from magma_database import Station, Sds
+from magma_database.database import db, database
 from obspy import read, Trace
 from obspy.clients.filesystem.sds import Client
 
