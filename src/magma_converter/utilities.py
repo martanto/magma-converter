@@ -10,6 +10,8 @@ volcano_codes: List[str] = [
     'awu',
     'kra',
     'bro',
+    'die',
+    'duk',
     'ibu',
     'ije',
     'lam',
@@ -20,12 +22,15 @@ volcano_codes: List[str] = [
     'smr',
     'sop',
     'tam',
+    'tan',
 ]
 
 _directory_groups: List[str] = [
     'seisan',
     'sac',
     'idds',
+    'dieng',
+    'ijen',
 ]
 
 _directory_structures: List[str] = [
@@ -34,6 +39,8 @@ _directory_structures: List[str] = [
     'anak krakatau',
     'anak-krakatau',
     'bromo',
+    'dieng',
+    'dukono',
     'ibu',
     'ijen',
     'lamongan',
@@ -44,12 +51,14 @@ _directory_structures: List[str] = [
     'semeru',
     'soputan',
     'tambora',
+    'tandikat',
 ]
 
 directory_structures_group: Dict[str, List[str]] = {
     'seisan': [
         'awu',
         'ibu',
+        'duk', 'dukono',
         'lwk', 'lewotobi laki-laki',
         'lok', 'lokon',
         'mah', 'mahawu',
@@ -63,7 +72,14 @@ directory_structures_group: Dict[str, List[str]] = {
         'lam', 'lamongan',
         'pap', 'papandayan',
         'smr', 'semeru',
+        'tan', 'tandikat',
     ],
+    'dieng': [
+        'die', 'dieng',
+    ],
+    'ijen': [
+        'ije', 'ijen',
+    ]
 }
 
 directory_structures: List[str] = volcano_codes+_directory_structures+_directory_groups

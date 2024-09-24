@@ -1,5 +1,7 @@
 import os
+import glob
 
+from obspy.clients.filesystem.sds import Client
 from datetime import datetime, timedelta
 from obspy import Stream, read, UTCDateTime
 from typing import List
@@ -18,7 +20,7 @@ class Search:
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',
-                 check_file_integrity: bool = False,):
+                 check_file_integrity: bool = False, ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -31,7 +33,8 @@ class Search:
             check_file_integrity (bool, optional): check file integrity. Defaults to False.
         """
         self.input_dir = input_dir
-        self.directory_structure = validate_directory_structure(directory_structure)
+        self.directory_structure = validate_directory_structure(directory_structure) if directory_structure != 'sds' \
+            else directory_structure
         self.network = network
         self.station = station
         self.channel = channel
@@ -45,14 +48,16 @@ class Search:
         self.check_file_integrity = check_file_integrity
 
     def check_integrity(self,
-                        error: Exception,
+                        seismic_dir: str,
+                        seismic_files: List[str] = None,
                         prefix: str = 'ERROR',
                         input_dir: str = None,
-                        channel: str = None) -> bool | None:
-        """Check file integrity
+                        channel: str = None) -> None:
+        """Check file integrity. Fix some error.
 
         Args:
-            error (Exception): error
+            seismic_files: List of seismic files
+            seismic_dir: Seismic directory
             prefix (str): prefix. Default 'ERROR'
             input_dir (str): input directory path
             channel (str): input channel name. For SAC
@@ -60,26 +65,38 @@ class Search:
         Returns:
             None
         """
-        # Return False if stream is empty
-        if "No file matching" in str(error):
-            return False
+        if seismic_files is None:
+            seismic_files: List[str] = glob.glob(seismic_dir)
 
-        path_file = str(error).split('file ')[-1]
+        error_list: List[str] = []
 
-        output_dir = os.path.dirname(path_file)
-        file_error = f"{prefix}_{os.path.basename(path_file)}"
+        if len(seismic_files) > 0:
+            for seismic_file in seismic_files:
+                try:
+                    read(seismic_file, headonly=True)
+                except Exception as e:
+                    if len(str(e)) > 0:
+                        error_list.append(seismic_file)
 
-        if channel is not None:
-            file_error = file_error.replace('.', '__')
+        if len(error_list) > 0:
+            for error_file in error_list:
+                _basedir: str = os.path.dirname(error_file)
+                _basename: str = os.path.basename(error_file)
 
-        if input_dir is not None:
-            output_dir: str = self.input_dir
+                _file_error = f"{prefix}_{_basename}"
+                if channel is not None:
+                    _file_error = _file_error.replace('.', '__')
 
-        # Rename it. Add ERROR as prefix
-        os.rename(
-            path_file,
-            os.path.join(output_dir, file_error)
-        )
+                if input_dir is not None:
+                    _basedir: str = self.input_dir
+
+                _fix_file: str = os.path.join(_basedir, _file_error)
+
+                os.rename(
+                    error_file,
+                    _fix_file
+                )
+                print(f"⚠️➡️ {error_file} -> {_fix_file}")
 
         return None
 
@@ -114,7 +131,7 @@ class Search:
 
         channels: List[str] = [self.channel]
         if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['H', 'EH']
+            channels: List[str] = ['EH', 'H']
 
         _date_str: str = date_str.replace('-', '')
         _date_str = f"{_date_str}*"
@@ -125,22 +142,28 @@ class Search:
         for channel in channels:
             seismic_dir: str = os.path.join(self.input_dir, yyyy_mm, _date_str, f"*.{channel}*")
 
-            while True:
-                try:
-                    temp_stream: Stream = read(seismic_dir)
-                    stream = stream + temp_stream
-                    stream = stream.select(**self.select)
-                except Exception as e:
-                    print(f'⛔ {date_str} - self.seisan() :: {e}')
-                    if self.check_file_integrity is True:
-                        print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                        if self.check_integrity(error=e, channel=channel) is False:
-                            print(f"⛔ {date_str} :: File is EMPTY.")
+            seismic_files: List[str] = glob.glob(seismic_dir)
+
+            if len(seismic_files) > 0:
+                for seismic_file in seismic_files:
+                    while True:
+                        try:
+                            temp_stream: Stream = read(seismic_file)
+                            stream = stream + temp_stream
+                        except Exception as e:
+                            print(f'⛔ {date_str} - self.sac() :: {e}')
+                            if self.check_file_integrity is True:
+                                print(f"⚠️ {date_str} - Checking integrity :: {e}")
+                                self.check_integrity(
+                                    seismic_dir=seismic_dir,
+                                    seismic_files=seismic_files,
+                                    channel=channel)
                             break
-                    else:
-                        break
-                else:
-                    break
+                        else:
+                            break
+
+        if len(stream) > 0:
+            stream = stream.select(**self.select)
 
         return stream
 
@@ -165,7 +188,7 @@ class Search:
         wildcard: str = "{}*".format(date_str)
         seismic_dir: str = os.path.join(self.input_dir, wildcard)
 
-        stream : Stream = Stream()
+        stream: Stream = Stream()
 
         while True:
             try:
@@ -175,14 +198,53 @@ class Search:
                 print(f'⛔ {date_str} - self.seisan() :: {e}')
                 if self.check_file_integrity is True:
                     print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                    if self.check_integrity(error=e) is False:
-                        print(f"⛔ {date_str} :: File is EMPTY.")
-                        break
-                else:
-                    break
+                    self.check_integrity(seismic_dir=seismic_dir)
+                break
             else:
                 break
 
+        return stream
+
+    def dieng(self, date_str: str) -> Stream:
+        """Read dieng data structure.
+
+        Dieng has 2 format: Seisan and SAC
+        1. SAC from 2013-08-12 to 2021-09-15
+        2. Seisan from 2021-03-26 to 2023-10-16
+        3. SAC 2023-10-16 to 2024-08-15
+
+        Args:
+            date_str (str): Date format in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        current_date_obj = datetime.strptime(date_str, '%Y-%m-%d')
+
+        sac_dates = [
+            ['2013-08-12', '2021-03-25'],
+            ['2023-10-16', '2024-08-15'],
+        ]
+
+        seisan_dates = [
+            ['2023-10-16', '2024-08-15'],
+        ]
+
+        for sac_date in sac_dates:
+            start_date = datetime.strptime(sac_date[0], '%Y-%m-%d')
+            end_date = datetime.strptime(sac_date[1], '%Y-%m-%d')
+            if current_date_obj <= start_date <= end_date:
+                stream: Stream = self.sac(date_str)
+                return stream
+
+        for seisan_date in seisan_dates:
+            start_date = datetime.strptime(seisan_date[0], '%Y-%m-%d')
+            end_date = datetime.strptime(seisan_date[1], '%Y-%m-%d')
+            if current_date_obj <= start_date <= end_date:
+                stream: Stream = self.seisan(date_str)
+                return stream
+
+        stream: Stream = self.sac(date_str)
         return stream
 
     def ijen(self, date_str: str) -> Stream:
@@ -257,6 +319,33 @@ class Search:
 
         return stream
 
+    def sds(self, date_str: str) -> Stream:
+        """Read SDS Data structure
+
+        Args:
+            date_str: Date string in yyyy-mm-dd
+
+        Returns:
+            Stream: Stream object
+        """
+        start_time: UTCDateTime = UTCDateTime(f"{date_str}T00:00:00")
+        end_time: UTCDateTime = UTCDateTime(f"{date_str}T23:59:59")
+
+        client = Client(sds_root=self.input_dir)
+        stream: Stream = client.get_waveforms(
+            station=self.station,
+            channel=self.channel,
+            network=self.network,
+            location=self.location,
+            starttime=start_time,
+            endtime=end_time,
+        )
+
+        if len(stream) > 0:
+            return stream
+
+        return Stream()
+
     def search(self, date_str: str) -> Stream:
         """Search seismic data structure.
 
@@ -267,18 +356,25 @@ class Search:
             Stream: Stream object
         """
         stream: Stream = Stream()
-        directory_structure: str = self.directory_structure
+        directory_structure: str = self.directory_structure.lower()
 
-        if directory_structure in ['ijen']:
+        if directory_structure == 'sds':
+            stream = self.sds(date_str)
+            return stream
+
+        if directory_structure == 'ijen' or directory_structure in directory_structures_group['ijen']:
             stream = self.ijen(date_str)
 
-        if directory_structure in ['idds']:
+        if directory_structure == 'dieng' or directory_structure in directory_structures_group['dieng']:
+            stream = self.dieng(date_str)
+
+        if directory_structure == 'idds' or directory_structure in ['idds']:
             stream = self.idds(date_str)
 
-        if directory_structure in directory_structures_group['seisan']:
+        if directory_structure == 'seisan' or directory_structure in directory_structures_group['seisan']:
             stream = self.seisan(date_str)
 
-        if directory_structure in directory_structures_group['sac']:
+        if directory_structure == 'sac' or directory_structure in directory_structures_group['sac']:
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")

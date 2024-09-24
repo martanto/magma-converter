@@ -7,23 +7,30 @@ pip install magma-converter
 ```
 
 ## Supported Directory Structure (_Indonesia_)
-| Volcano            | directory_structure                              | Group |
-|--------------------|--------------------------------------------------|-------|
-| Anak Krakatau      | `kra`,`krakatau`,`anak krakatau`,`anak-krakatau` |SAC    |
-| Awu                | `awu`                                            |Seisan |
-| Bromo              | `bro`,`bromo`                                    |SAC    |
-| Ibu                | `ibu`                                            |Seisan |
-| Ijen*              | `ije`,`ijen`                                     |Ijen   |
-| Lamongan           | `lam`,`lamongan`                                 |SAC    |
-| Lewotobi Laki-laki | `lwk`,`lewotobi laki-laki`                       |Seisan |
-| Lokon              | `lok`,`lokon`                                    |Seisan |
-| Mahawu             | `mah`,`mahawu`                                   |Seisan |
-| Papandayan         | `pap`,`papandayan`                               |SAC    |
-| Ruang              | `rua`,`ruang`                                    |Seisan |
-| Semeru             | `smr`,`semeru`                                   |SAC    |
-| Soputan            | `sop`,`soputan`                                  |Seisan |
-| Tambora            | `tam`,`tambora`                                  |Seisan |
-_*) Special case_
+| Volcano            | directory_structure                              | Group       |
+|--------------------|--------------------------------------------------|-------------|
+| Anak Krakatau      | `kra`,`krakatau`,`anak krakatau`,`anak-krakatau` | SAC         |
+| Awu                | `awu`                                            | Seisan      |
+| Bromo              | `bro`,`bromo`                                    | SAC         |
+| Dieng**            | `die`,`dieng`                                    | SAC, Seisan |
+| Dukono             | `duk`,`dukono`                                   | Seisan      |
+| Ibu                | `ibu`                                            | Seisan      |
+| Ijen*              | `ije`,`ijen`                                     | Ijen        |
+| Lamongan           | `lam`,`lamongan`                                 | SAC         |
+| Lewotobi Laki-laki | `lwk`,`lewotobi laki-laki`                       | Seisan      |
+| Lokon              | `lok`,`lokon`                                    | Seisan      |
+| Mahawu             | `mah`,`mahawu`                                   | Seisan      |
+| Papandayan         | `pap`,`papandayan`                               | SAC         |
+| Ruang              | `rua`,`ruang`                                    | Seisan      |
+| Semeru             | `smr`,`semeru`                                   | SAC         |
+| Soputan            | `sop`,`soputan`                                  | Seisan      |
+| Tambora            | `tam`,`tambora`                                  | Seisan      |
+| Tandikat           | `tan`,`tandikat`                                 | SAC         |
+
+*) Special case
+
+**) Depends on time. For Dieng, SAC was used from 2013-08-12 to 2021-09-15 and 2023-10-16 to 2024-08-15. 
+Seisan was used from 2021-03-26 to 2023-10-16. 
 
 ## How to
 Run this codes:

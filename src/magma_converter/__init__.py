@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-from magma_converter.convert import Convert
+
+from .convert import Convert
+from .plotly_calplot import calplot
 from pkg_resources import get_distribution
 
 __version__ = get_distribution("magma-converter").version
@@ -12,4 +14,5 @@ __url__ = "https://github.com/martanto/cvghm-multigas"
 
 __all__ = [
     "Convert",
+    "calplot",
 ]
