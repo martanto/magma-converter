@@ -195,6 +195,7 @@ class SDS(NewTrace):
             sampling_rate=self.trace.stats.sampling_rate,
             completeness=self.completeness,
             file_location=file_location,
+            relative_path=os.path.join(self.relative_path, self.filename),
             file_exists=self.file_exists,
             file_size=os.stat(file_location).st_size if file_location is not None else None
         )
