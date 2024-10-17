@@ -283,10 +283,14 @@ class SDS(NewTrace):
                 exist_ok=True
             )
 
-            self.trace.write(self.full_path, format='MSEED', encoding=encoding, **kwargs)
-            self.results = self.full_path
-            print(f'✅ {self.date_str} :: {self.trace.id} completeness: {self.completeness:.2f}% ➡️ {self.full_path}')
-            return True
+            try:
+                self.trace.write(self.full_path, format='MSEED', encoding=encoding, **kwargs)
+                self.results = self.full_path
+                print(f'✅ {self.date_str} :: {self.trace.id} completeness: {self.completeness:.2f}% ➡️ {self.full_path}')
+                return True
+            except Exception as e:
+                print(f'⛔ {e}')
+                return False
 
         print(f'⛔ {self.date_str} :: {self.trace.id} Not saved. Trace completeness '
               f'{self.completeness:.2f}%! Below {min_completeness}%')
