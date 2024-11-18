@@ -1,6 +1,6 @@
 from typing import Any, List, Self
 from magma_database import Station, Sds
-from magma_database.database import db, database
+from magma_database.database import db
 from obspy import read, Trace
 from obspy.clients.filesystem.sds import Client
 
@@ -8,33 +8,6 @@ import os
 import datetime
 import pandas as pd
 import numpy as np
-
-
-def reset() -> bool | None:
-    """Reset database.
-
-    Returns:
-        True | None
-    """
-    database_location = database()
-    if os.path.exists(database_location):
-        if not db.is_closed():
-            db.close()
-
-        os.remove(database_location)
-        db.connect(reuse_if_open=True)
-        db.create_tables([Station, Sds])
-        db.close()
-        print(f"⌛ Reset database: {database_location}")
-        return True
-    return None
-
-
-def recreate_tables() -> None:
-    """Drop and create tables."""
-    models = (Sds, Station)
-    db.drop_tables(models)
-    db.create_tables(models)
 
 
 class DatabaseConverter:
@@ -118,6 +91,7 @@ class DatabaseConverter:
               'sampling_rate': 100.0,
               'completeness': 99.99770833333334,
               'file_location': 'L:\\converted\\SDS\\2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001',
+              'relative_path': '2018\\VG\\INFR\\EHZ.D\\VG.INFR.00.EHZ.D.2018.001',
               'file_size': 1024, # In byte
               }
         """
@@ -147,7 +121,8 @@ class DatabaseConverter:
             date_str = date_obj.strftime('%Y-%m-%d')
 
             filename: str = f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
-            file_location: str = os.path.join(sds_directory, year, network, station, f"{channel}.D", filename)
+            relative_path: str = os.path.join(year, network, station, f"{channel}.D", filename)
+            file_location: str = os.path.join(sds_directory, relative_path)
 
             if os.path.exists(file_location):
                 trace: Trace = read(file_location)[0]
@@ -160,6 +135,7 @@ class DatabaseConverter:
                                          'completeness': completeness,
                                          'sampling_rate': trace.stats.sampling_rate,
                                          'file_location': file_location,
+                                         'relative_path': relative_path,
                                          'file_size': os.stat(file_location).st_size}
 
                 __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
