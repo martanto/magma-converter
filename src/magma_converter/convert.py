@@ -1,6 +1,7 @@
 import pandas as pd
 
 from magma_database import Sds, Station
+from magma_database.helper import reset
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
@@ -8,7 +9,7 @@ from .plot import PlotSeismogram
 from .utilities import (
     validate_date,
 )
-from .database import db, reset, DatabaseConverter
+from .database import db, DatabaseConverter
 
 
 class Convert(Search):

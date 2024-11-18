@@ -235,6 +235,7 @@ class DatabaseConverter:
                 'sampling_rate': sds['sampling_rate'],
                 'completeness': sds['completeness'],
                 'file_location': sds['file_location'],
+                'relative_path': sds['relative_path'],
                 'file_size': sds['file_size'],
                 'updated_at': datetime.datetime.now(tz=datetime.timezone.utc),
             }
