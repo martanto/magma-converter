@@ -16,11 +16,14 @@ pip install magma-converter
 | Dukono             | `duk`,`dukono`                                   | Seisan      |
 | Ibu                | `ibu`                                            | Seisan      |
 | Ijen*              | `ije`,`ijen`                                     | Ijen        |
+| Kelud              | `kld`,`kelud`                                    | Kelud       |
 | Lamongan           | `lam`,`lamongan`                                 | SAC         |
 | Lewotobi Laki-laki | `lwk`,`lewotobi laki-laki`                       | Seisan      |
 | Lokon              | `lok`,`lokon`                                    | Seisan      |
 | Mahawu             | `mah`,`mahawu`                                   | Seisan      |
+| Marapi             | `mar`,`marapi`                                   | SAC         |
 | Papandayan         | `pap`,`papandayan`                               | SAC         |
+| Rinjani            | `rin`,`rinjani`                                  | SAC         |
 | Ruang              | `rua`,`ruang`                                    | Seisan      |
 | Semeru             | `smr`,`semeru`                                   | SAC         |
 | Soputan            | `sop`,`soputan`                                  | Seisan      |
