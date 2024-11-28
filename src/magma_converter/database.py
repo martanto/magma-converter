@@ -138,23 +138,27 @@ class DatabaseConverter:
             file_location: str = os.path.join(sds_directory, relative_path)
 
             if os.path.exists(file_location):
-                trace: Trace = read(file_location)[0]
-                completeness: float = (np.count_nonzero(trace.data) / 8640000) * 100
+                try:
+                    trace: Trace = read(file_location)[0]
+                    completeness: float = (np.count_nonzero(trace.data) / 8640000) * 100
 
-                __sds: dict[str, Any] = {'nslc': trace.id,
-                                         'date': date_str,
-                                         'start_time': trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
-                                         'end_time': trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),
-                                         'completeness': completeness,
-                                         'sampling_rate': trace.stats.sampling_rate,
-                                         'file_location': file_location,
-                                         'relative_path': relative_path,
-                                         'file_size': os.stat(file_location).st_size}
+                    __sds: dict[str, Any] = {'nslc': trace.id,
+                                             'date': date_str,
+                                             'start_time': trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
+                                             'end_time': trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),
+                                             'completeness': completeness,
+                                             'sampling_rate': trace.stats.sampling_rate,
+                                             'file_location': file_location,
+                                             'relative_path': relative_path,
+                                             'file_size': os.stat(file_location).st_size}
 
-                __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
-                sds_results.append(__sds)
-                if verbose is True:
-                    print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+                    __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
+                    sds_results.append(__sds)
+                    if verbose is True:
+                        print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+                except Exception as e:
+                    if verbose is True:
+                        print(f"{e} : {file_location}")
             else:
                 if verbose is True:
                     print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
