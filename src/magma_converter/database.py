@@ -3,6 +3,7 @@ from magma_database import Station, Sds
 from magma_database.database import db
 from obspy import read, Trace
 from obspy.clients.filesystem.sds import Client
+from tqdm.notebook import tqdm
 
 import os
 import datetime
@@ -35,13 +36,15 @@ class DatabaseConverter:
     @staticmethod
     def rescan_all_stations(sds_directory: str,
                             start_date: str,
-                            end_date: str,) -> None:
+                            end_date: str,
+                            verbose: bool = False,) -> None:
         """Rescan all stations and update database.
 
         Args:
             sds_directory (str): SDS root directory
             start_date: Start date.
             end_date: End date.
+            verbose (bool, optional): Print verbose output. Defaults to False.
 
         Returns:
             None
@@ -49,16 +52,22 @@ class DatabaseConverter:
         client = Client(sds_root=sds_directory)
         nslc_list = client.get_all_nslc()
 
-        for nslc in nslc_list:
+        print(f"🏃‍♂️‍➡️ Starting rescan for {len(nslc_list)} stations.")
+
+        for nslc in tqdm(nslc_list):
             network, station, location, channel = nslc
-            print(network, station, location, channel)
+            if verbose is True:
+                print(network, station, location, channel)
             results = DatabaseConverter.rescan(
                 sds_directory=sds_directory,
                 station=station,
                 channel=channel,
                 start_date=start_date,
                 end_date=end_date,
+                verbose=verbose,
             )
+
+        print(f"🏁 Done.")
 
     @staticmethod
     def rescan(sds_directory: str,
@@ -67,7 +76,8 @@ class DatabaseConverter:
                start_date: str,
                end_date: str,
                network: str = 'VG',
-               location: str = '00', ) -> List[dict[str, Any]]:
+               location: str = '00',
+               verbose: bool = False,) -> List[dict[str, Any]]:
         """Rescan SDS directory an update database.
 
         Args:
@@ -78,6 +88,7 @@ class DatabaseConverter:
             end_date: End date.
             network: Network name.
             location: Location name.
+            verbose: Print detailed information. Default False.
 
         Returns:
             List[dict[str, Any]]
@@ -113,7 +124,9 @@ class DatabaseConverter:
         db.close()
 
         station_id = DatabaseConverter.update_station(station=__station)
-        print(f"📌 Station {nslc} updated : id={station_id}")
+
+        if verbose is True:
+            print(f"📌 Station {nslc} updated : id={station_id}")
 
         for date_obj in dates:
             year = date_obj.strftime('%Y')
@@ -140,9 +153,11 @@ class DatabaseConverter:
 
                 __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
                 sds_results.append(__sds)
-                print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+                if verbose is True:
+                    print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
             else:
-                print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
+                if verbose is True:
+                    print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
 
         return sds_results
 

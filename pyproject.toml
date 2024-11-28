@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name =  "magma-converter"
-version = "1.8.9"
+version = "1.8.10"
 authors = [
     {name = "Martanto", email = "martanto@live.com"},
     {name = "Devy Kamil Syahbana", email = "devy.syahbana@gmail.com"},
@@ -28,6 +28,8 @@ dependencies = [
     "pytz>=2024.1",
     "kaleido==0.1.0.post1",
     "plotly>=5.23.0",
+    "tqdm>=4.67.0",
+    "ipywidgets>=8.1.5",
 ]
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -50,6 +52,8 @@ base = [
     "pytz",
     "kaleido",
     "plotly",
+    "tqdm",
+    "ipywidgets",
 ]
 
 [project.urls]
