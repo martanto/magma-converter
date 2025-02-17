@@ -1,7 +1,7 @@
 import pandas as pd
 
 from magma_database import Sds, Station
-from magma_database.helper import reset
+from magma_database.database import migrate
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
@@ -201,5 +201,5 @@ class Convert(Search):
     def reset_database(self, reset_db: bool = False) -> Self:
         """Empty database. Use with caution."""
         if reset_db is True:
-            reset()
+            migrate(force = reset_db)
         return self

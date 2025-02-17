@@ -9,6 +9,7 @@ import os
 import datetime
 import pandas as pd
 import numpy as np
+import time
 
 
 class DatabaseConverter:
@@ -140,6 +141,10 @@ class DatabaseConverter:
             if os.path.exists(file_location):
                 try:
                     trace: Trace = read(file_location)[0]
+                except Exception as e:
+                    if verbose is True:
+                        print(f"{e} : {file_location}")
+                else:
                     completeness: float = (np.count_nonzero(trace.data) / 8640000) * 100
 
                     __sds: dict[str, Any] = {'nslc': trace.id,
@@ -152,13 +157,23 @@ class DatabaseConverter:
                                              'relative_path': relative_path,
                                              'file_size': os.stat(file_location).st_size}
 
-                    __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
-                    sds_results.append(__sds)
-                    if verbose is True:
-                        print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
-                except Exception as e:
-                    if verbose is True:
-                        print(f"{e} : {file_location}")
+                    retries = 0
+                    while retries <= 9:
+                        try:
+                            __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
+                            sds_results.append(__sds)
+                            if verbose is True:
+                                print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+                        except Exception as e:
+                            if retries == 9:
+                                ValueError(f"❌ Failed to connect to database. After 10 attempts.")
+
+                            print(f"❌ Failed to connect to database. Attempt no {retries+1}. Retry in 30s.")
+                            time.sleep(30)
+                            retries += 1
+                        else:
+                            retries = 10
+
             else:
                 if verbose is True:
                     print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
