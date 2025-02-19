@@ -1,5 +1,7 @@
 import pandas as pd
 
+from magma_database import Sds, Station
+from magma_database.database import migrate
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
@@ -7,8 +9,7 @@ from .plot import PlotSeismogram
 from .utilities import (
     validate_date,
 )
-from .database import db, reset, DatabaseConverter
-from .model import Sds, Station
+from .database import db, DatabaseConverter
 
 
 class Convert(Search):
@@ -200,5 +201,5 @@ class Convert(Search):
     def reset_database(self, reset_db: bool = False) -> Self:
         """Empty database. Use with caution."""
         if reset_db is True:
-            reset()
+            migrate(force = reset_db)
         return self

@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 
-from .model import Sds
 from .plotly_calplot import calplot
+from magma_database import Sds
 from pandas.errors import EmptyDataError
 from plotly import graph_objects as go
 from matplotlib import pyplot as plt
