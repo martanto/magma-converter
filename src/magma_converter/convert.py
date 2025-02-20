@@ -1,15 +1,11 @@
 import pandas as pd
-
-from magma_database import Sds, Station, Volcano
 from magma_database.database import migrate
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
 from .plot import PlotSeismogram
-from .utilities import (
-    validate_date,
-)
-from .database import db, DatabaseConverter
+from .utilities import validate_date
+from .database import DatabaseConverter
 
 
 class Convert(Search):
@@ -66,11 +62,7 @@ class Convert(Search):
 
         self.save_to_database = save_to_database
         if save_to_database is True:
-            db.connect(reuse_if_open=True)
-            db.create_tables([Station, Sds, Volcano])
-            if Volcano.select().count() == 0:
-                Volcano.fill_database()
-            db.close()
+            DatabaseConverter.check_tables()
 
         self.plot_seismogram = plot_seismogram
         self.plot_type = plot_type
