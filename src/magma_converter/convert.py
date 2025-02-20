@@ -1,6 +1,6 @@
 import pandas as pd
 
-from magma_database import Sds, Station
+from magma_database import Sds, Station, Volcano
 from magma_database.database import migrate
 from typing import Any, Dict, List, Self
 from .sds import SDS
@@ -67,7 +67,9 @@ class Convert(Search):
         self.save_to_database = save_to_database
         if save_to_database is True:
             db.connect(reuse_if_open=True)
-            db.create_tables([Station, Sds])
+            db.create_tables([Station, Sds, Volcano])
+            if Volcano.select().count() == 0:
+                Volcano.fill_database()
             db.close()
 
         self.plot_seismogram = plot_seismogram
