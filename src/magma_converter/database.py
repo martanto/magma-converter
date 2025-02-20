@@ -1,5 +1,5 @@
 from typing import Any, List, Self
-from magma_database import Station, Sds
+from magma_database import Station, Sds, Volcano
 from magma_database.database import db
 from obspy import read, Trace
 from obspy.clients.filesystem.sds import Client
@@ -35,10 +35,18 @@ class DatabaseConverter:
         self.sds_ids: List[int] = []
 
     @staticmethod
+    def check_tables():
+        db.connect(reuse_if_open=True)
+        db.create_tables([Station, Sds, Volcano])
+        if Volcano.select().count() == 0:
+            Volcano.fill_database()
+        db.close()
+
+    @staticmethod
     def rescan_all_stations(sds_directory: str,
                             start_date: str,
                             end_date: str,
-                            verbose: bool = False,) -> None:
+                            verbose: bool = False, ) -> None:
         """Rescan all stations and update database.
 
         Args:
@@ -78,7 +86,7 @@ class DatabaseConverter:
                end_date: str,
                network: str = 'VG',
                location: str = '00',
-               verbose: bool = False,) -> List[dict[str, Any]]:
+               verbose: bool = False, ) -> List[dict[str, Any]]:
         """Rescan SDS directory an update database.
 
         Args:
@@ -120,9 +128,7 @@ class DatabaseConverter:
                                      'channel': channel,
                                      'location': location}
 
-        db.connect(reuse_if_open=True)
-        db.create_tables([Station, Sds])
-        db.close()
+        DatabaseConverter.check_tables()
 
         station_id = DatabaseConverter.update_station(station=__station)
 
@@ -168,7 +174,7 @@ class DatabaseConverter:
                             if retries == 9:
                                 ValueError(f"❌ Failed to connect to database. After 10 attempts.")
 
-                            print(f"❌ Failed to connect to database. Attempt no {retries+1}. Retry in 30s.")
+                            print(f"❌ Failed to connect to database. Attempt no {retries + 1}. Retry in 30s.")
                             time.sleep(30)
                             retries += 1
                         else:
