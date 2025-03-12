@@ -146,7 +146,11 @@ class DatabaseConverter:
 
             if os.path.exists(file_location):
                 try:
+                    stream = read(file_location)
                     trace: Trace = read(file_location)[0]
+                    if len(stream) > 1:
+                        stream = stream.merge(fill_value=0)
+                        trace: Trace = stream[0]
                 except Exception as e:
                     if verbose is True:
                         print(f"{e} : {file_location}")
