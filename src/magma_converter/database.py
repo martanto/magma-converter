@@ -155,7 +155,8 @@ class DatabaseConverter:
                     if verbose is True:
                         print(f"{e} : {file_location}")
                 else:
-                    completeness: float = (np.count_nonzero(trace.data) / 8640000) * 100
+                    total_sample_per_day = trace.stats.sampling_rate * 60 * 60 * 24
+                    completeness: float = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
 
                     __sds: dict[str, Any] = {'nslc': trace.id,
                                              'date': date_str,
