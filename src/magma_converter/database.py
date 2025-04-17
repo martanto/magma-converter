@@ -46,6 +46,7 @@ class DatabaseConverter:
     def rescan_all_stations(sds_directory: str,
                             start_date: str,
                             end_date: str,
+                            quick_scan: bool = False,
                             verbose: bool = False, ) -> None:
         """Rescan all stations and update database.
 
@@ -53,6 +54,7 @@ class DatabaseConverter:
             sds_directory (str): SDS root directory
             start_date: Start date.
             end_date: End date.
+            quick_scan (bool, optional): Scan data availability without validate zero data. Defaults to False.:
             verbose (bool, optional): Print verbose output. Defaults to False.
 
         Returns:
@@ -61,18 +63,22 @@ class DatabaseConverter:
         client = Client(sds_root=sds_directory)
         nslc_list = client.get_all_nslc()
 
-        print(f"🏃‍♂️‍➡️ Starting rescan for {len(nslc_list)} stations.")
+        if verbose is True:
+            print(f"🏃‍♂️‍➡️ Starting rescan for {len(nslc_list)} stations.")
 
         for nslc in tqdm(nslc_list):
             network, station, location, channel = nslc
-            if verbose is True:
-                print(network, station, location, channel)
+            if 'M' in channel:
+                if verbose is True:
+                    print(f'🐕‍🦺 Skipping {nslc}')
+                continue
             results = DatabaseConverter.rescan(
                 sds_directory=sds_directory,
                 station=station,
                 channel=channel,
                 start_date=start_date,
                 end_date=end_date,
+                quick_scan=quick_scan,
                 verbose=verbose,
             )
 
@@ -86,18 +92,20 @@ class DatabaseConverter:
                end_date: str,
                network: str = 'VG',
                location: str = '00',
+               quick_scan: bool = False,
                verbose: bool = False, ) -> List[dict[str, Any]]:
         """Rescan SDS directory an update database.
 
         Args:
-            sds_directory: SDS directory.
-            station: Station name.
-            channel: Channel name.
-            start_date: Start date.
-            end_date: End date.
-            network: Network name.
-            location: Location name.
-            verbose: Print detailed information. Default False.
+            sds_directory (str): SDS directory.
+            station (str): Station name.
+            channel (str): Channel name.
+            start_date (str): Start date.
+            end_date (str): End date.
+            network (str, optional): Network name.
+            location (str, optional): Location name.
+            quick_scan (bool, optional): Scan data availability without validate zero data. Defaults to False.:
+            verbose (bool, optional): Print detailed information. Default False.
 
         Returns:
             List[dict[str, Any]]
@@ -146,17 +154,22 @@ class DatabaseConverter:
 
             if os.path.exists(file_location):
                 try:
-                    stream = read(file_location)
-                    trace: Trace = read(file_location)[0]
-                    if len(stream) > 1:
-                        stream = stream.merge(fill_value=0)
-                        trace: Trace = stream[0]
+                    stream = read(file_location, headonly=quick_scan)
                 except Exception as e:
                     if verbose is True:
                         print(f"{e} : {file_location}")
                 else:
+                    npts = 0
+                    trace: Trace = stream[0]
                     total_sample_per_day = trace.stats.sampling_rate * 60 * 60 * 24
-                    completeness: float = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
+
+                    if quick_scan is True:
+                        for _tr in stream:
+                            npts = _tr.stats.npts + npts
+                    else:
+                        npts = np.count_nonzero(trace.data)
+
+                    completeness: float = (npts / total_sample_per_day) * 100
 
                     __sds: dict[str, Any] = {'nslc': trace.id,
                                              'date': date_str,
