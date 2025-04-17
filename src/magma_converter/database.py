@@ -155,6 +155,8 @@ class DatabaseConverter:
             if os.path.exists(file_location):
                 try:
                     stream = read(file_location, headonly=quick_scan)
+                    if quick_scan is False and len(stream) > 1:
+                        stream = stream.merge(fill_value=0)
                 except Exception as e:
                     if verbose is True:
                         print(f"{e} : {file_location}")
