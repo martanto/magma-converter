@@ -61,6 +61,10 @@ class DatabaseConverter:
             None
         """
         client = Client(sds_root=sds_directory)
+
+        if verbose is True:
+            print(f"🏃‍♂️‍➡️ Getting all stations information from {sds_directory}.")
+
         nslc_list = client.get_all_nslc()
 
         if verbose is True:
@@ -172,6 +176,17 @@ class DatabaseConverter:
                         npts = np.count_nonzero(trace.data)
 
                     completeness: float = (npts / total_sample_per_day) * 100
+
+                    # Validate npts when completeness is more than 100%
+                    if completeness > 100:
+                        if verbose is True:
+                            print(f'⚠️ {trace.id} :: Completeness is {completeness}%. Trying to fix it.')
+                        stream = read(file_location)
+                        stream = stream.merge(fill_value=0)
+                        trace = stream[0]
+                        completeness: float = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
+                        if verbose is True:
+                            print(f'⚠️ {trace.id} :: New completeness: {completeness}%.')
 
                     __sds: dict[str, Any] = {'nslc': trace.id,
                                              'date': date_str,
