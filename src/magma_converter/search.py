@@ -173,7 +173,7 @@ class Search:
         if len(seismic_files) > 0:
             stream, error_files = self.read_from_list(seismic_files)
             if len(error_files) > 0:
-                print(f'⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)')
+                print(f'⛔ {date_str} - self.seisan() :: Cannot read {len(error_files)} file(s)')
                 for error_file in error_files:
                     self.rename_error_file(error_file)
             return stream
@@ -243,26 +243,32 @@ class Search:
         _seismic_dir: str = os.path.join(input_dir, current_year, current_yyyymmdd)
 
         if os.path.exists(_seismic_dir):
-            try:
-                seismic_dir: str = os.path.join(_seismic_dir, '*', '{}*'.format(date_str))
-                stream: Stream = read(seismic_dir)
-                stream = stream.select(**self.select)
-            except Exception as e:
-                print(f'⛔ {date_str} - self.ijen():: {e}')
-                return stream
+            seismic_dir: str = os.path.join(_seismic_dir, '*', '{}*'.format(date_str))
+            seismic_files: List[str] = glob.glob(seismic_dir)
+
+            if len(seismic_files) > 0:
+                stream, error_files = self.read_from_list(seismic_files)
+                if len(error_files) > 0:
+                    print(f'⛔ {date_str} - self.ijen() :: Cannot read {len(error_files)} file(s)')
+                    for error_file in error_files:
+                        self.rename_error_file(error_file)
 
         if stream.count() > 0:
             next_day_obj = current_day_obj + timedelta(days=1)
             next_day_year: str = next_day_obj.strftime('%Y')
             next_day_yyyymmdd: str = next_day_obj.strftime('%Y%m%d')
 
-            try:
-                next_dir: str = os.path.join(input_dir, next_day_year, next_day_yyyymmdd,
-                                             '*', '{}-2350-*'.format(date_str))
-                next_stream = read(next_dir)
-                stream: Stream = stream + next_stream
-            except:
-                return stream
+            _seismic_dir: str = os.path.join(input_dir, next_day_year, next_day_yyyymmdd,
+                                         '*', '{}-2350-*'.format(date_str))
+            _seismic_files: List[str] = glob.glob(_seismic_dir)
+
+            if len(_seismic_files) > 0:
+                _stream, _error_files = self.read_from_list(_seismic_files)
+                if len(_error_files) > 0:
+                    print(f'⛔ {date_str} - self.ijen() :: Cannot read {len(_error_files)} file(s)')
+                    for error_file in _error_files:
+                        self.rename_error_file(error_file)
+                stream: Stream = stream + _stream
 
         return stream
 
@@ -284,15 +290,17 @@ class Search:
         julian_day: str = date_obj.strftime('%j')
 
         seismic_dir: str = os.path.join(input_dir, year, '*', self.station, '*', julian_day, '*')
+        seismic_files: List[str] = glob.glob(seismic_dir)
 
-        try:
-            stream: Stream = read(seismic_dir)
-            stream = stream.select(**self.select)
-        except Exception as e:
-            print(f'⛔ {date_str} - self.idds():: {e}')
-            return Stream()
+        if len(seismic_files) > 0:
+            stream, error_files = self.read_from_list(seismic_files)
+            if len(error_files) > 0:
+                print(f'⛔ {date_str} - self.idds() :: Cannot read {len(error_files)} file(s)')
+                for error_file in error_files:
+                    self.rename_error_file(error_file)
+            return stream
 
-        return stream
+        return Stream()
 
     def sds(self, date_str: str) -> Stream:
         """Read SDS Data structure
