@@ -1,5 +1,5 @@
 import pandas as pd
-from magma_database.database import migrate
+from magma_database.database import migrate, init
 from typing import Any, Dict, List, Self
 from .sds import SDS
 from .search import Search
@@ -51,6 +51,9 @@ class Convert(Search):
             location=location,
             check_file_integrity=check_file_integrity
         )
+
+        """Init database"""
+        init(verbose=False)
 
         self.min_completeness = min_completeness
         self.output_dir = output_directory
