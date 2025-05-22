@@ -168,7 +168,8 @@ class Search:
                                     seismic_dir=seismic_dir,
                                     seismic_files=seismic_files,
                                     channel=channel)
-                            break
+                            else:
+                                break
                         else:
                             break
 
@@ -213,7 +214,8 @@ class Search:
                         self._rename_error_files([_file])
                     else:
                         self.check_integrity(seismic_dir=seismic_dir)
-                break
+                else:
+                    break
             else:
                 break
 
