@@ -16,10 +16,10 @@ license = {file = "LICENSE"}
 keywords = ["seismic", "volcano", "volcanology", "convert", "sds", "seiscomp", "mseed"]
 requires-python = ">=3.11"
 dependencies = [
-    "obspy>=1.4.0",
+    "obspy>=1.4.2",
     "openpyxl>=3.1.5",
     "pandas>=2.2.2",
-    "numpy>=1.26.3",
+    "numpy>=2.2.5",
     "matplotlib>=3.9.0",
     "magma-database>=1.0.0",
     "peewee>=3.17.5",
