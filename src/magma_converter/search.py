@@ -4,7 +4,7 @@ import glob
 from obspy.clients.filesystem.sds import Client
 from datetime import datetime, timedelta
 from obspy import Stream, read, UTCDateTime
-from typing import List
+from typing import List, Tuple
 from .utilities import (
     validate_directory_structure,
     trimming_trace,
@@ -20,7 +20,7 @@ class Search:
                  station: str = '*',
                  channel: str = '*',
                  location: str = '*',
-                 check_file_integrity: bool = False, ):
+                 check_file_integrity: bool = True, ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -47,68 +47,53 @@ class Search:
         }
         self.check_file_integrity = check_file_integrity
 
-    def _rename_error_files(self, error_files: List[str], prefix: str = 'ERROR',
-                            input_dir: str = None,
-                            channel: str = None) -> None:
-        for error_file in error_files:
-            _basedir: str = os.path.dirname(error_file)
-            _basename: str = os.path.basename(error_file)
-
-            _file_error = f"{prefix}_{_basename}"
-            if channel is not None:
-                _file_error = _file_error.replace('.', '__')
-
-            if input_dir is not None:
-                _basedir: str = self.input_dir
-
-            _fix_file: str = os.path.join(_basedir, _file_error)
-
-            os.rename(
-                error_file,
-                _fix_file
-            )
-            print(f"⚠️➡️ {error_file} -> {_fix_file}")
-
-    def check_integrity(self,
-                        seismic_dir: str,
-                        seismic_files: List[str] = None,
-                        prefix: str = 'ERROR',
-                        input_dir: str = None,
-                        channel: str = None) -> None:
-        """Check file integrity. Fix some error.
+    def rename_error_file(self, error_file: str,
+                          prefix: str = 'ERROR',
+                          channel: str = None,
+                          input_dir: str = None) -> None:
+        """Rename error file by adding ERROR prefix
 
         Args:
-            seismic_files: List of seismic files
-            seismic_dir: Seismic directory
-            prefix (str): prefix. Default 'ERROR'
-            input_dir (str): input directory path
-            channel (str): input channel name. For SAC
+            error_file (str): error file path
+            prefix (str, optional): error file prefix. Defaults to 'ERROR'.
+            channel (str, optional): channel name. Defaults to None.
+            input_dir (str, optional): input directory path. Defaults to None.
+        """
+        basedir: str = os.path.dirname(error_file)
+        basename: str = os.path.basename(error_file)
+
+        file_error = f"{prefix}_{basename}"
+        if channel is not None:
+            file_error = file_error.replace('.', '__')
+
+        if input_dir is not None:
+            _basedir: str = self.input_dir
+
+        fix_file: str = os.path.join(basedir, file_error)
+
+        os.rename(error_file, fix_file)
+        print(f"⚠️➡️ {error_file} -> {fix_file}")
+
+    def read_from_list(self, seismic_files: List[str]) -> tuple[Stream, List[str]]:
+        """Read seismic stream from list of files.
+
+        Args:
+            seismic_files (List[str]): list of seismic file
 
         Returns:
-            None
+            Tuple[Stream, List[str]]: Stream and list of error files.
         """
-        if seismic_files is None:
-            seismic_files: List[str] = glob.glob(seismic_dir)
-
-        error_list: List[str] = []
-
-        if len(seismic_files) > 0:
-            for seismic_file in seismic_files:
-                try:
-                    read(seismic_file, headonly=True)
-                except Exception as e:
-                    if len(str(e)) > 0:
-                        error_list.append(seismic_file)
-
-        if len(error_list) > 0:
-            self._rename_error_files(
-                error_files=error_list,
-                prefix=prefix,
-                input_dir=input_dir,
-                channel=channel,
-            )
-
-        return None
+        stream = Stream()
+        error_files: List[str] = []
+        for seismic_file in seismic_files:
+            try:
+                temp_stream: Stream = read(seismic_file)
+                _stream = temp_stream.select(**self.select)
+                stream = stream.append(_stream)
+            except:
+                error_files.append(seismic_file)
+                continue
+        return stream, error_files
 
     @staticmethod
     def merged(stream: Stream, date_str: str) -> Stream:
@@ -141,7 +126,7 @@ class Search:
 
         channels: List[str] = [self.channel]
         if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['EH', 'H']
+            channels: List[str] = ['E', 'H', 'B']
 
         _date_str: str = date_str.replace('-', '')
         _date_str = f"{_date_str}*"
@@ -151,30 +136,14 @@ class Search:
 
         for channel in channels:
             seismic_dir: str = os.path.join(self.input_dir, yyyy_mm, _date_str, f"*.{channel}*")
-
             seismic_files: List[str] = glob.glob(seismic_dir)
-
             if len(seismic_files) > 0:
-                for seismic_file in seismic_files:
-                    while True:
-                        try:
-                            temp_stream: Stream = read(seismic_file)
-                            stream = stream + temp_stream
-                        except Exception as e:
-                            print(f'⛔ {date_str} - self.sac() :: {e}')
-                            if self.check_file_integrity is True:
-                                print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                                self.check_integrity(
-                                    seismic_dir=seismic_dir,
-                                    seismic_files=seismic_files,
-                                    channel=channel)
-                            else:
-                                break
-                        else:
-                            break
-
-        if len(stream) > 0:
-            stream = stream.select(**self.select)
+                _stream, error_files = self.read_from_list(seismic_files)
+                if len(error_files) > 0:
+                    for error_file in error_files:
+                        print(f'⛔ {date_str} - self.sac() :: Cannot read {error_file})')
+                if len(_stream) > 0:
+                    stream.append(_stream)
 
         return stream
 
@@ -198,28 +167,16 @@ class Search:
 
         wildcard: str = "{}*".format(date_str)
         seismic_dir: str = os.path.join(self.input_dir, wildcard)
+        seismic_files: List[str] = glob.glob(seismic_dir)
 
-        stream: Stream = Stream()
+        if len(seismic_files) > 0:
+            stream, error_files = self.read_from_list(seismic_files)
+            if len(error_files) > 0:
+                for error_file in error_files:
+                    print(f'⛔ {date_str} - self.seisan() :: Cannot read {error_file})')
+            return stream
 
-        while True:
-            try:
-                stream: Stream = read(seismic_dir)
-                stream = stream.select(**self.select)
-            except Exception as e:
-                print(f'⛔ {date_str} - self.seisan() :: {e}')
-                if self.check_file_integrity is True:
-                    print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                    if isinstance(e, TypeError):
-                        _file = str(e).split('Unknown format for file ')[1]
-                        self._rename_error_files([_file])
-                    else:
-                        self.check_integrity(seismic_dir=seismic_dir)
-                else:
-                    break
-            else:
-                break
-
-        return stream
+        return Stream()
 
     def dieng(self, date_str: str) -> Stream:
         """Read dieng data structure.

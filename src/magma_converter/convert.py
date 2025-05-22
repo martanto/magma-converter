@@ -22,7 +22,7 @@ class Convert(Search):
                  plot_seismogram: bool = True,
                  plot_type: str = 'dayplot',
                  force: bool = False,
-                 check_file_integrity: bool = False, ):
+                 check_file_integrity: bool = True, ):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
