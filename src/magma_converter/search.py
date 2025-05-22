@@ -43,7 +43,7 @@ class Search:
             'network': network,
             'station': station,
             'location': location,
-            'component': channel,
+            'channel': channel,
         }
         self.check_file_integrity = check_file_integrity
 
