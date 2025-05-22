@@ -140,8 +140,9 @@ class Search:
             if len(seismic_files) > 0:
                 _stream, error_files = self.read_from_list(seismic_files)
                 if len(error_files) > 0:
+                    print(f'⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)')
                     for error_file in error_files:
-                        print(f'⛔ {date_str} - self.sac() :: Cannot read {error_file})')
+                        self.rename_error_file(error_file,channel=channel)
                 if len(_stream) > 0:
                     stream.append(_stream)
 
@@ -172,8 +173,9 @@ class Search:
         if len(seismic_files) > 0:
             stream, error_files = self.read_from_list(seismic_files)
             if len(error_files) > 0:
+                print(f'⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)')
                 for error_file in error_files:
-                    print(f'⛔ {date_str} - self.seisan() :: Cannot read {error_file})')
+                    self.rename_error_file(error_file)
             return stream
 
         return Stream()
