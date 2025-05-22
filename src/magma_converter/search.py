@@ -47,6 +47,28 @@ class Search:
         }
         self.check_file_integrity = check_file_integrity
 
+    def _rename_error_files(self, error_files: List[str], prefix: str = 'ERROR',
+                            input_dir: str = None,
+                            channel: str = None) -> None:
+        for error_file in error_files:
+            _basedir: str = os.path.dirname(error_file)
+            _basename: str = os.path.basename(error_file)
+
+            _file_error = f"{prefix}_{_basename}"
+            if channel is not None:
+                _file_error = _file_error.replace('.', '__')
+
+            if input_dir is not None:
+                _basedir: str = self.input_dir
+
+            _fix_file: str = os.path.join(_basedir, _file_error)
+
+            os.rename(
+                error_file,
+                _fix_file
+            )
+            print(f"⚠️➡️ {error_file} -> {_fix_file}")
+
     def check_integrity(self,
                         seismic_dir: str,
                         seismic_files: List[str] = None,
@@ -79,24 +101,12 @@ class Search:
                         error_list.append(seismic_file)
 
         if len(error_list) > 0:
-            for error_file in error_list:
-                _basedir: str = os.path.dirname(error_file)
-                _basename: str = os.path.basename(error_file)
-
-                _file_error = f"{prefix}_{_basename}"
-                if channel is not None:
-                    _file_error = _file_error.replace('.', '__')
-
-                if input_dir is not None:
-                    _basedir: str = self.input_dir
-
-                _fix_file: str = os.path.join(_basedir, _file_error)
-
-                os.rename(
-                    error_file,
-                    _fix_file
-                )
-                print(f"⚠️➡️ {error_file} -> {_fix_file}")
+            self._rename_error_files(
+                error_files=error_list,
+                prefix=prefix,
+                input_dir=input_dir,
+                channel=channel,
+            )
 
         return None
 
@@ -198,7 +208,11 @@ class Search:
                 print(f'⛔ {date_str} - self.seisan() :: {e}')
                 if self.check_file_integrity is True:
                     print(f"⚠️ {date_str} - Checking integrity :: {e}")
-                    self.check_integrity(seismic_dir=seismic_dir)
+                    if isinstance(e, TypeError):
+                        _file = str(e).split('Unknown format for file ')[1]
+                        self._rename_error_files([_file])
+                    else:
+                        self.check_integrity(seismic_dir=seismic_dir)
                 break
             else:
                 break
