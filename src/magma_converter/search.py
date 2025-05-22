@@ -142,7 +142,7 @@ class Search:
                 if len(error_files) > 0:
                     print(f'⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)')
                     for error_file in error_files:
-                        self.rename_error_file(error_file,channel=channel)
+                        self.rename_error_file(error_file, channel=channel)
                 if len(_stream) > 0:
                     stream.append(_stream)
 
@@ -259,7 +259,7 @@ class Search:
             next_day_yyyymmdd: str = next_day_obj.strftime('%Y%m%d')
 
             _seismic_dir: str = os.path.join(input_dir, next_day_year, next_day_yyyymmdd,
-                                         '*', '{}-2350-*'.format(date_str))
+                                             '*', '{}-2350-*'.format(date_str))
             _seismic_files: List[str] = glob.glob(_seismic_dir)
 
             if len(_seismic_files) > 0:
