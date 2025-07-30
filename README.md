@@ -1,5 +1,6 @@
 # magma-converter
-Python package to convert CVGHM seismic data structures into SDS format.
+Python package to convert CVGHM seismic data structures into SDS format.  
+https://pypi.org/project/magma-converter/
 
 ## Install
 ```python
