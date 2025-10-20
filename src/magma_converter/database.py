@@ -186,7 +186,7 @@ class DatabaseConverter:
                         trace = stream[0]
                         completeness: float = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
                         if verbose is True:
-                            print(f'⚠️ {trace.id} :: New completeness: {completeness}%.')
+                            print(f'⚠️ {trace.id} :: New completeness: {completeness:.2f}%.')
 
                     __sds: dict[str, Any] = {'nslc': trace.id,
                                              'date': date_str,

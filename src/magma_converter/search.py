@@ -89,7 +89,7 @@ class Search:
             try:
                 temp_stream: Stream = read(seismic_file)
                 _stream = temp_stream.select(**self.select)
-                stream = stream.append(_stream)
+                stream = stream + _stream
             except:
                 error_files.append(seismic_file)
                 continue
