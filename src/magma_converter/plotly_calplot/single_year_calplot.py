@@ -4,8 +4,11 @@ from pandas.core.frame import DataFrame
 from plotly import graph_objects as go
 
 from .date_extractors import get_date_coordinates, get_month_names
-from .layout_formatter import (create_month_lines, decide_layout,
-                               update_plot_with_current_layout)
+from .layout_formatter import (
+    create_month_lines,
+    decide_layout,
+    update_plot_with_current_layout,
+)
 from .raw_heatmap import create_heatmap_without_formatting
 
 

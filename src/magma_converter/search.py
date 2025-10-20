@@ -6,8 +6,11 @@ from typing import List, Tuple
 from obspy import Stream, UTCDateTime, read
 from obspy.clients.filesystem.sds import Client
 
-from .utilities import (directory_structures_group, trimming_trace,
-                        validate_directory_structure)
+from .utilities import (
+    directory_structures_group,
+    trimming_trace,
+    validate_directory_structure,
+)
 
 
 class Search:

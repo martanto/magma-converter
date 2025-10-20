@@ -15,8 +15,7 @@ def fix_station(trace: Trace, station: str = None) -> str:
     if station is not None:
         return station
 
-    if trace.stats.station:
-        return trace.stats.station
+    return trace.stats.station
 
 
 def fix_channel(
@@ -32,17 +31,20 @@ def fix_channel(
     Returns:
         str: Fixed channel name.
     """
+
+    # Replace channel
     if channel is not None:
         return channel
 
     if directory_structure == "sds":
         return trace.stats.channel
 
-    if len(trace.stats.channel) == 3:
-        if "EH" in trace.stats.channel:
-            return trace.stats.channel
-
-        if "HH" in trace.stats.channel:
+    # Check for:
+    # EHZ, EHN, EHE,
+    # BHZ, BHN, BHE,
+    # HHZ, HHN, HHE
+    if (len(trace.stats.channel) == 3) and (trace.stats.channel[-1] in ["Z", "N", "E"]):
+        if trace.stats.channel[:2] in ["EH","BH","HH"]:
             return trace.stats.channel
 
     # For Ijen
@@ -51,6 +53,8 @@ def fix_channel(
             return "BH{}".format(trace.stats.location)
         return trace.stats.channel + trace.stats.location
 
+    # Unknown channel with information only for location
+    # or otherwise
     if "Z" in trace.stats.location:
         return "EHZ"
     if "Z" in trace.stats.channel:
