@@ -6,10 +6,7 @@ from pandas import DataFrame, Grouper, Series
 from plotly import graph_objects as go
 from plotly.subplots import make_subplots
 
-from .layout_formatter import (
-    apply_general_colorscaling,
-    showscale_of_heatmaps,
-)
+from .layout_formatter import apply_general_colorscaling, showscale_of_heatmaps
 from .single_year_calplot import year_calplot
 from .utils import fill_empty_with_zeros, validate_date_column
 

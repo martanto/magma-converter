@@ -1,9 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+from pkg_resources import get_distribution
+
 from .convert import Convert
 from .plotly_calplot import calplot
-from pkg_resources import get_distribution
 
 __version__ = get_distribution("magma-converter").version
 __author__ = "Martanto"

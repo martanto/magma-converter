@@ -1,26 +1,26 @@
-import os
 import glob
-
-from obspy.clients.filesystem.sds import Client
+import os
 from datetime import datetime, timedelta
-from obspy import Stream, read, UTCDateTime
 from typing import List, Tuple
-from .utilities import (
-    validate_directory_structure,
-    trimming_trace,
-    directory_structures_group,
-)
+
+from obspy import Stream, UTCDateTime, read
+from obspy.clients.filesystem.sds import Client
+
+from .utilities import (directory_structures_group, trimming_trace,
+                        validate_directory_structure)
 
 
 class Search:
-    def __init__(self,
-                 input_dir: str,
-                 directory_structure: str,
-                 network: str = '*',
-                 station: str = '*',
-                 channel: str = '*',
-                 location: str = '*',
-                 check_file_integrity: bool = True, ):
+    def __init__(
+        self,
+        input_dir: str,
+        directory_structure: str,
+        network: str = "*",
+        station: str = "*",
+        channel: str = "*",
+        location: str = "*",
+        check_file_integrity: bool = True,
+    ):
         """Search sesimic files and return as daily seismic Stream
 
         Args:
@@ -33,24 +33,30 @@ class Search:
             check_file_integrity (bool, optional): check file integrity. Defaults to False.
         """
         self.input_dir = input_dir
-        self.directory_structure = validate_directory_structure(directory_structure) if directory_structure != 'sds' \
+        self.directory_structure = (
+            validate_directory_structure(directory_structure)
+            if directory_structure != "sds"
             else directory_structure
+        )
         self.network = network
         self.station = station
         self.channel = channel
         self.location = location
         self.select = {
-            'network': network,
-            'station': station,
-            'location': location,
-            'channel': channel,
+            "network": network,
+            "station": station,
+            "location": location,
+            "channel": channel,
         }
         self.check_file_integrity = check_file_integrity
 
-    def rename_error_file(self, error_file: str,
-                          prefix: str = 'ERROR',
-                          channel: str = None,
-                          input_dir: str = None) -> None:
+    def rename_error_file(
+        self,
+        error_file: str,
+        prefix: str = "ERROR",
+        channel: str = None,
+        input_dir: str = None,
+    ) -> None:
         """Rename error file by adding ERROR prefix
 
         Args:
@@ -64,7 +70,7 @@ class Search:
 
         file_error = f"{prefix}_{basename}"
         if channel is not None:
-            file_error = file_error.replace('.', '__')
+            file_error = file_error.replace(".", "__")
 
         if input_dir is not None:
             _basedir: str = self.input_dir
@@ -122,25 +128,30 @@ class Search:
             Stream: Stream object
         """
         import warnings
+
         warnings.filterwarnings("error")
 
         channels: List[str] = [self.channel]
-        if (self.channel == '*') or (self.channel is None):
-            channels: List[str] = ['E', 'H', 'B']
+        if (self.channel == "*") or (self.channel is None):
+            channels: List[str] = ["E", "H", "B"]
 
-        _date_str: str = date_str.replace('-', '')
+        _date_str: str = date_str.replace("-", "")
         _date_str = f"{_date_str}*"
         yyyy_mm: str = _date_str[0:6]
 
         stream: Stream = Stream()
 
         for channel in channels:
-            seismic_dir: str = os.path.join(self.input_dir, yyyy_mm, _date_str, f"*.{channel}*")
+            seismic_dir: str = os.path.join(
+                self.input_dir, yyyy_mm, _date_str, f"*.{channel}*"
+            )
             seismic_files: List[str] = glob.glob(seismic_dir)
             if len(seismic_files) > 0:
                 _stream, error_files = self.read_from_list(seismic_files)
                 if len(error_files) > 0:
-                    print(f'⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)')
+                    print(
+                        f"⛔ {date_str} - self.sac() :: Cannot read {len(error_files)} file(s)"
+                    )
                     for error_file in error_files:
                         self.rename_error_file(error_file, channel=channel)
                 if len(_stream) > 0:
@@ -164,6 +175,7 @@ class Search:
             Stream: Stream object
         """
         import warnings
+
         warnings.filterwarnings("error")
 
         wildcard: str = "{}*".format(date_str)
@@ -173,7 +185,9 @@ class Search:
         if len(seismic_files) > 0:
             stream, error_files = self.read_from_list(seismic_files)
             if len(error_files) > 0:
-                print(f'⛔ {date_str} - self.seisan() :: Cannot read {len(error_files)} file(s)')
+                print(
+                    f"⛔ {date_str} - self.seisan() :: Cannot read {len(error_files)} file(s)"
+                )
                 for error_file in error_files:
                     self.rename_error_file(error_file)
             return stream
@@ -194,27 +208,27 @@ class Search:
         Returns:
             Stream: Stream object
         """
-        current_date_obj = datetime.strptime(date_str, '%Y-%m-%d')
+        current_date_obj = datetime.strptime(date_str, "%Y-%m-%d")
 
         sac_dates = [
-            ['2013-08-12', '2021-03-25'],
-            ['2023-10-16', '2024-08-15'],
+            ["2013-08-12", "2021-03-25"],
+            ["2023-10-16", "2024-08-15"],
         ]
 
         seisan_dates = [
-            ['2023-10-16', '2024-08-15'],
+            ["2023-10-16", "2024-08-15"],
         ]
 
         for sac_date in sac_dates:
-            start_date = datetime.strptime(sac_date[0], '%Y-%m-%d')
-            end_date = datetime.strptime(sac_date[1], '%Y-%m-%d')
+            start_date = datetime.strptime(sac_date[0], "%Y-%m-%d")
+            end_date = datetime.strptime(sac_date[1], "%Y-%m-%d")
             if current_date_obj <= start_date <= end_date:
                 stream: Stream = self.sac(date_str)
                 return stream
 
         for seisan_date in seisan_dates:
-            start_date = datetime.strptime(seisan_date[0], '%Y-%m-%d')
-            end_date = datetime.strptime(seisan_date[1], '%Y-%m-%d')
+            start_date = datetime.strptime(seisan_date[0], "%Y-%m-%d")
+            end_date = datetime.strptime(seisan_date[1], "%Y-%m-%d")
             if current_date_obj <= start_date <= end_date:
                 stream: Stream = self.seisan(date_str)
                 return stream
@@ -236,36 +250,45 @@ class Search:
         input_dir = self.input_dir
         stream = Stream()
 
-        current_day_obj = datetime.strptime(date_str, '%Y-%m-%d')
-        current_year: str = current_day_obj.strftime('%Y')
-        current_yyyymmdd: str = current_day_obj.strftime('%Y%m%d')
+        current_day_obj = datetime.strptime(date_str, "%Y-%m-%d")
+        current_year: str = current_day_obj.strftime("%Y")
+        current_yyyymmdd: str = current_day_obj.strftime("%Y%m%d")
 
         _seismic_dir: str = os.path.join(input_dir, current_year, current_yyyymmdd)
 
         if os.path.exists(_seismic_dir):
-            seismic_dir: str = os.path.join(_seismic_dir, '*', '{}*'.format(date_str))
+            seismic_dir: str = os.path.join(_seismic_dir, "*", "{}*".format(date_str))
             seismic_files: List[str] = glob.glob(seismic_dir)
 
             if len(seismic_files) > 0:
                 stream, error_files = self.read_from_list(seismic_files)
                 if len(error_files) > 0:
-                    print(f'⛔ {date_str} - self.ijen() :: Cannot read {len(error_files)} file(s)')
+                    print(
+                        f"⛔ {date_str} - self.ijen() :: Cannot read {len(error_files)} file(s)"
+                    )
                     for error_file in error_files:
                         self.rename_error_file(error_file)
 
         if stream.count() > 0:
             next_day_obj = current_day_obj + timedelta(days=1)
-            next_day_year: str = next_day_obj.strftime('%Y')
-            next_day_yyyymmdd: str = next_day_obj.strftime('%Y%m%d')
+            next_day_year: str = next_day_obj.strftime("%Y")
+            next_day_yyyymmdd: str = next_day_obj.strftime("%Y%m%d")
 
-            _seismic_dir: str = os.path.join(input_dir, next_day_year, next_day_yyyymmdd,
-                                             '*', '{}-2350-*'.format(date_str))
+            _seismic_dir: str = os.path.join(
+                input_dir,
+                next_day_year,
+                next_day_yyyymmdd,
+                "*",
+                "{}-2350-*".format(date_str),
+            )
             _seismic_files: List[str] = glob.glob(_seismic_dir)
 
             if len(_seismic_files) > 0:
                 _stream, _error_files = self.read_from_list(_seismic_files)
                 if len(_error_files) > 0:
-                    print(f'⛔ {date_str} - self.ijen() :: Cannot read {len(_error_files)} file(s)')
+                    print(
+                        f"⛔ {date_str} - self.ijen() :: Cannot read {len(_error_files)} file(s)"
+                    )
                     for error_file in _error_files:
                         self.rename_error_file(error_file)
                 stream: Stream = stream + _stream
@@ -285,17 +308,21 @@ class Search:
         """
         input_dir = self.input_dir
 
-        date_obj: datetime = datetime.strptime(date_str, '%Y-%m-%d')
-        year: str = date_obj.strftime('%Y')
-        julian_day: str = date_obj.strftime('%j')
+        date_obj: datetime = datetime.strptime(date_str, "%Y-%m-%d")
+        year: str = date_obj.strftime("%Y")
+        julian_day: str = date_obj.strftime("%j")
 
-        seismic_dir: str = os.path.join(input_dir, year, '*', self.station, '*', julian_day, '*')
+        seismic_dir: str = os.path.join(
+            input_dir, year, "*", self.station, "*", julian_day, "*"
+        )
         seismic_files: List[str] = glob.glob(seismic_dir)
 
         if len(seismic_files) > 0:
             stream, error_files = self.read_from_list(seismic_files)
             if len(error_files) > 0:
-                print(f'⛔ {date_str} - self.idds() :: Cannot read {len(error_files)} file(s)')
+                print(
+                    f"⛔ {date_str} - self.idds() :: Cannot read {len(error_files)} file(s)"
+                )
                 for error_file in error_files:
                     self.rename_error_file(error_file)
             return stream
@@ -341,23 +368,35 @@ class Search:
         stream: Stream = Stream()
         directory_structure: str = self.directory_structure.lower()
 
-        if directory_structure == 'sds':
+        if directory_structure == "sds":
             stream = self.sds(date_str)
             return stream
 
-        if directory_structure == 'ijen' or directory_structure in directory_structures_group['ijen']:
+        if (
+            directory_structure == "ijen"
+            or directory_structure in directory_structures_group["ijen"]
+        ):
             stream = self.ijen(date_str)
 
-        if directory_structure == 'dieng' or directory_structure in directory_structures_group['dieng']:
+        if (
+            directory_structure == "dieng"
+            or directory_structure in directory_structures_group["dieng"]
+        ):
             stream = self.dieng(date_str)
 
-        if directory_structure == 'idds' or directory_structure in ['idds']:
+        if directory_structure == "idds" or directory_structure in ["idds"]:
             stream = self.idds(date_str)
 
-        if directory_structure == 'seisan' or directory_structure in directory_structures_group['seisan']:
+        if (
+            directory_structure == "seisan"
+            or directory_structure in directory_structures_group["seisan"]
+        ):
             stream = self.seisan(date_str)
 
-        if directory_structure == 'sac' or directory_structure in directory_structures_group['sac']:
+        if (
+            directory_structure == "sac"
+            or directory_structure in directory_structures_group["sac"]
+        ):
             stream = self.sac(date_str)
 
         print(f"👍 {date_str} :: Total {stream.count()} traces found.")
