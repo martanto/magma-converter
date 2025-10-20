@@ -155,7 +155,7 @@ class Search:
                     for error_file in error_files:
                         self.rename_error_file(error_file, channel=channel)
                 if len(_stream) > 0:
-                    stream.append(_stream)
+                    stream = stream + _stream
 
         return stream
 
