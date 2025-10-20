@@ -105,9 +105,9 @@ def update_plot_with_current_layout(
     fig.update_layout(height=total_height)
     if years_as_columns:
         rows = [1] * len(cplt)
-        cols = [(row + 1)] * len(cplt)
+        cols = [row + 1] * len(cplt)
     else:
-        rows = [(row + 1)] * len(cplt)
+        rows = [row + 1] * len(cplt)
         cols = [1] * len(cplt)
     fig.add_traces(cplt, rows=rows, cols=cols)
     return fig

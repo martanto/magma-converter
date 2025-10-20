@@ -1,15 +1,15 @@
+import datetime
+import os
+import time
 from typing import Any, List, Self
-from magma_database import Station, Sds, Volcano
+
+import numpy as np
+import pandas as pd
+from magma_database import Sds, Station, Volcano
 from magma_database.database import db
-from obspy import read, Trace
+from obspy import Trace, read
 from obspy.clients.filesystem.sds import Client
 from tqdm.notebook import tqdm
-
-import os
-import datetime
-import pandas as pd
-import numpy as np
-import time
 
 
 class DatabaseConverter:
@@ -43,11 +43,13 @@ class DatabaseConverter:
         db.close()
 
     @staticmethod
-    def rescan_all_stations(sds_directory: str,
-                            start_date: str,
-                            end_date: str,
-                            quick_scan: bool = False,
-                            verbose: bool = False, ) -> None:
+    def rescan_all_stations(
+        sds_directory: str,
+        start_date: str,
+        end_date: str,
+        quick_scan: bool = False,
+        verbose: bool = False,
+    ) -> None:
         """Rescan all stations and update database.
 
         Args:
@@ -72,9 +74,9 @@ class DatabaseConverter:
 
         for nslc in tqdm(nslc_list):
             network, station, location, channel = nslc
-            if 'M' in channel:
+            if "M" in channel:
                 if verbose is True:
-                    print(f'🐕‍🦺 Skipping {nslc}')
+                    print(f"🐕‍🦺 Skipping {nslc}")
                 continue
             results = DatabaseConverter.rescan(
                 sds_directory=sds_directory,
@@ -89,15 +91,17 @@ class DatabaseConverter:
         print(f"🏁 Done.")
 
     @staticmethod
-    def rescan(sds_directory: str,
-               station: str,
-               channel: str,
-               start_date: str,
-               end_date: str,
-               network: str = 'VG',
-               location: str = '00',
-               quick_scan: bool = False,
-               verbose: bool = False, ) -> List[dict[str, Any]]:
+    def rescan(
+        sds_directory: str,
+        station: str,
+        channel: str,
+        start_date: str,
+        end_date: str,
+        network: str = "VG",
+        location: str = "00",
+        quick_scan: bool = False,
+        verbose: bool = False,
+    ) -> List[dict[str, Any]]:
         """Rescan SDS directory an update database.
 
         Args:
@@ -130,15 +134,17 @@ class DatabaseConverter:
 
         sds_results: List[dict[str, Any]] = []
 
-        dates: pd.DatetimeIndex = pd.date_range(start_date, end_date, freq='D')
+        dates: pd.DatetimeIndex = pd.date_range(start_date, end_date, freq="D")
 
         nslc: str = f"{network}.{station}.{location}.{channel}"
 
-        __station: dict[str, Any] = {'nslc': nslc,
-                                     'network': network,
-                                     'station': station,
-                                     'channel': channel,
-                                     'location': location}
+        __station: dict[str, Any] = {
+            "nslc": nslc,
+            "network": network,
+            "station": station,
+            "channel": channel,
+            "location": location,
+        }
 
         DatabaseConverter.check_tables()
 
@@ -148,12 +154,16 @@ class DatabaseConverter:
             print(f"📌 Station {nslc} updated : id={station_id}")
 
         for date_obj in dates:
-            year = date_obj.strftime('%Y')
-            julian_day = date_obj.strftime('%j')
-            date_str = date_obj.strftime('%Y-%m-%d')
+            year = date_obj.strftime("%Y")
+            julian_day = date_obj.strftime("%j")
+            date_str = date_obj.strftime("%Y-%m-%d")
 
-            filename: str = f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
-            relative_path: str = os.path.join(year, network, station, f"{channel}.D", filename)
+            filename: str = (
+                f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
+            )
+            relative_path: str = os.path.join(
+                year, network, station, f"{channel}.D", filename
+            )
             file_location: str = os.path.join(sds_directory, relative_path)
 
             if os.path.exists(file_location):
@@ -180,36 +190,52 @@ class DatabaseConverter:
                     # Validate npts when completeness is more than 100%
                     if completeness > 100:
                         if verbose is True:
-                            print(f'⚠️ {trace.id} :: Completeness is {completeness}%. Trying to fix it.')
+                            print(
+                                f"⚠️ {trace.id} :: Completeness is {completeness}%. Trying to fix it."
+                            )
                         stream = read(file_location)
                         stream = stream.merge(fill_value=0)
                         trace = stream[0]
-                        completeness: float = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
+                        completeness: float = (
+                            np.count_nonzero(trace.data) / total_sample_per_day
+                        ) * 100
                         if verbose is True:
-                            print(f'⚠️ {trace.id} :: New completeness: {completeness}%.')
+                            print(
+                                f"⚠️ {trace.id} :: New completeness: {completeness:.2f}%."
+                            )
 
-                    __sds: dict[str, Any] = {'nslc': trace.id,
-                                             'date': date_str,
-                                             'start_time': trace.stats.starttime.strftime('%Y-%m-%d %H:%M:%S'),
-                                             'end_time': trace.stats.endtime.strftime('%Y-%m-%d %H:%M:%S'),
-                                             'completeness': completeness,
-                                             'sampling_rate': trace.stats.sampling_rate,
-                                             'file_location': file_location,
-                                             'relative_path': relative_path,
-                                             'file_size': os.stat(file_location).st_size}
+                    __sds: dict[str, Any] = {
+                        "nslc": trace.id,
+                        "date": date_str,
+                        "start_time": trace.stats.starttime.strftime(
+                            "%Y-%m-%d %H:%M:%S"
+                        ),
+                        "end_time": trace.stats.endtime.strftime("%Y-%m-%d %H:%M:%S"),
+                        "completeness": completeness,
+                        "sampling_rate": trace.stats.sampling_rate,
+                        "file_location": file_location,
+                        "relative_path": relative_path,
+                        "file_size": os.stat(file_location).st_size,
+                    }
 
                     retries = 0
                     while retries <= 9:
                         try:
-                            __sds['id'] = DatabaseConverter.update_sds(sds=__sds)
+                            __sds["id"] = DatabaseConverter.update_sds(sds=__sds)
                             sds_results.append(__sds)
                             if verbose is True:
-                                print(f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}")
+                                print(
+                                    f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}"
+                                )
                         except Exception as e:
                             if retries == 9:
-                                ValueError(f"❌ Failed to connect to database. After 10 attempts.")
+                                ValueError(
+                                    f"❌ Failed to connect to database. After 10 attempts."
+                                )
 
-                            print(f"❌ Failed to connect to database. Attempt no {retries + 1}. Retry in 30s.")
+                            print(
+                                f"❌ Failed to connect to database. Attempt no {retries + 1}. Retry in 30s."
+                            )
                             time.sleep(30)
                             retries += 1
                         else:
@@ -227,12 +253,17 @@ class DatabaseConverter:
         _stations: List[dict[str, Any]] = []
 
         for result in self.sds_results:
-            nslc = result['nslc']
+            nslc = result["nslc"]
 
             if nslc not in _nslc:
-                network, station, channel, location = nslc.split('.')
-                __stations: dict[str, Any] = {'nslc': result['nslc'], 'network': network, 'station': station,
-                                              'channel': channel, 'location': location}
+                network, station, channel, location = nslc.split(".")
+                __stations: dict[str, Any] = {
+                    "nslc": result["nslc"],
+                    "network": network,
+                    "station": station,
+                    "channel": channel,
+                    "location": location,
+                }
                 _nslc.append(nslc)
                 _stations.append(__stations)
 
@@ -248,10 +279,16 @@ class DatabaseConverter:
         _sds: List[dict[str, Any]] = []
 
         for result in self.sds_results:
-            __sds: dict[str, Any] = {'nslc': result['nslc'], 'date': result['date'],
-                                     'start_time': result['start_time'], 'end_time': result['end_time'],
-                                     'completeness': result['completeness'], 'sampling_rate': result['sampling_rate'],
-                                     'file_location': result['file_location'], 'file_size': result['file_size']}
+            __sds: dict[str, Any] = {
+                "nslc": result["nslc"],
+                "date": result["date"],
+                "start_time": result["start_time"],
+                "end_time": result["end_time"],
+                "completeness": result["completeness"],
+                "sampling_rate": result["sampling_rate"],
+                "file_location": result["file_location"],
+                "file_size": result["file_size"],
+            }
             _sds.append(__sds)
 
         return _sds
@@ -267,13 +304,13 @@ class DatabaseConverter:
             int: id of the updated station
         """
         _station, created = Station.get_or_create(
-            nslc=station['nslc'],
+            nslc=station["nslc"],
             defaults={
-                'network': station['network'],
-                'station': station['station'],
-                'channel': station['channel'],
-                'location': station['location']
-            }
+                "network": station["network"],
+                "station": station["station"],
+                "channel": station["channel"],
+                "location": station["location"],
+            },
         )
 
         station_id = _station.get_id()
@@ -281,11 +318,11 @@ class DatabaseConverter:
         if created is True:
             return station_id
 
-        _station.nslc = station['nslc']
-        _station.network = station['network']
-        _station.station = station['station']
-        _station.location = station['location']
-        _station.channel = station['channel']
+        _station.nslc = station["nslc"]
+        _station.network = station["network"]
+        _station.station = station["station"]
+        _station.location = station["location"]
+        _station.channel = station["channel"]
         _station.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
         _station.save()
 
@@ -302,18 +339,18 @@ class DatabaseConverter:
             int: id of sds model
         """
         _sds, created = Sds.get_or_create(
-            nslc=sds['nslc'],
-            date=sds['date'],
+            nslc=sds["nslc"],
+            date=sds["date"],
             defaults={
-                'start_time': sds['start_time'],
-                'end_time': sds['end_time'],
-                'sampling_rate': sds['sampling_rate'],
-                'completeness': sds['completeness'],
-                'file_location': sds['file_location'],
-                'relative_path': sds['relative_path'],
-                'file_size': sds['file_size'],
-                'updated_at': datetime.datetime.now(tz=datetime.timezone.utc),
-            }
+                "start_time": sds["start_time"],
+                "end_time": sds["end_time"],
+                "sampling_rate": sds["sampling_rate"],
+                "completeness": sds["completeness"],
+                "file_location": sds["file_location"],
+                "relative_path": sds["relative_path"],
+                "file_size": sds["file_size"],
+                "updated_at": datetime.datetime.now(tz=datetime.timezone.utc),
+            },
         )
 
         sds_id = _sds.get_id()
@@ -321,14 +358,14 @@ class DatabaseConverter:
         if created is True:
             return sds_id
 
-        _sds.nslc = sds['nslc']
-        _sds.date = sds['date']
-        _sds.start_time = sds['start_time']
-        _sds.end_time = sds['end_time']
-        _sds.completeness = sds['completeness']
-        _sds.sampling_rate = sds['sampling_rate']
-        _sds.file_location = sds['file_location']
-        _sds.file_size = sds['file_size']
+        _sds.nslc = sds["nslc"]
+        _sds.date = sds["date"]
+        _sds.start_time = sds["start_time"]
+        _sds.end_time = sds["end_time"]
+        _sds.completeness = sds["completeness"]
+        _sds.sampling_rate = sds["sampling_rate"]
+        _sds.file_location = sds["file_location"]
+        _sds.file_size = sds["file_size"]
         _sds.updated_at = datetime.datetime.now(tz=datetime.timezone.utc)
         _sds.save()
 

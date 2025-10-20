@@ -1,28 +1,32 @@
-import pandas as pd
-from magma_database.database import migrate, init
 from typing import Any, Dict, List, Self
+
+import pandas as pd
+from magma_database.database import init, migrate
+
+from .database import DatabaseConverter
+from .plot import PlotSeismogram
 from .sds import SDS
 from .search import Search
-from .plot import PlotSeismogram
 from .utilities import validate_date
-from .database import DatabaseConverter
 
 
 class Convert(Search):
-    def __init__(self,
-                 input_dir: str,
-                 directory_structure: str,
-                 network: str = '*',
-                 station: str = '*',
-                 channel: str = '*',
-                 location: str = '*',
-                 output_directory: str = None,
-                 min_completeness: float = 70,
-                 save_to_database: bool = True,
-                 plot_seismogram: bool = True,
-                 plot_type: str = 'dayplot',
-                 force: bool = False,
-                 check_file_integrity: bool = False, ):
+    def __init__(
+        self,
+        input_dir: str,
+        directory_structure: str,
+        network: str = "*",
+        station: str = "*",
+        channel: str = "*",
+        location: str = "*",
+        output_directory: str = None,
+        min_completeness: float = 70,
+        save_to_database: bool = True,
+        plot_seismogram: bool = True,
+        plot_type: str = "dayplot",
+        force: bool = False,
+        check_file_integrity: bool = True,
+    ):
         """Seismic convert class
 
         Convert CVGHM various seismic data structure into Seiscomp Data Structure (SDS)
@@ -49,7 +53,7 @@ class Convert(Search):
             station=station,
             channel=channel,
             location=location,
-            check_file_integrity=check_file_integrity
+            check_file_integrity=check_file_integrity,
         )
 
         """Init database"""
@@ -82,7 +86,7 @@ class Convert(Search):
         print(f"ℹ️ Plot Seismogram/Type : {plot_seismogram}/{plot_type}")
 
         if check_file_integrity is True:
-            print('ℹ️ Check file integrity : On')
+            print("ℹ️ Check file integrity : On")
 
         self.overwrite(force_overwrite=force)
 
@@ -124,10 +128,12 @@ class Convert(Search):
         Returns:
             Self
         """
-        assert isinstance(self.dates, pd.DatetimeIndex), "Please set start and end date using between_dates() method."
+        assert isinstance(
+            self.dates, pd.DatetimeIndex
+        ), "Please set start and end date using between_dates() method."
 
         for _date in self.dates:
-            date_str: str = _date.strftime('%Y-%m-%d')
+            date_str: str = _date.strftime("%Y-%m-%d")
 
             # Update self.success and self.failed
             self._run(date_str)
@@ -149,7 +155,7 @@ class Convert(Search):
         stream = self.search(date_str)
         for trace in stream:
 
-            if trace.stats.channel[0] not in ['M', 'O']:
+            if trace.stats.channel[0] not in ["M", "O"]:
                 sds: SDS = SDS(
                     output_dir=self.output_dir,
                     directory_structure=self.directory_structure,
@@ -159,23 +165,29 @@ class Convert(Search):
                     station=self.station,
                     location=self.location,
                     network=self.network,
-                    force=self.force
+                    force=self.force,
                 )
 
                 if sds.save(min_completeness=min_completeness, **kwargs) is True:
                     self.success.append(sds.results)
 
-                    file_exists: bool = sds.results['file_exists']
+                    file_exists: bool = sds.results["file_exists"]
 
                     if (self.plot_seismogram is True) and (file_exists is False):
-                        PlotSeismogram(sds=sds, plot_type=self.plot_type).plot_with_gaps(plot_gaps=self._plot_gaps).save()
+                        PlotSeismogram(
+                            sds=sds, plot_type=self.plot_type
+                        ).plot_with_gaps(plot_gaps=self._plot_gaps).save()
 
                     if self.save_to_database is True:
-                        station_id: int = DatabaseConverter.update_station(station=sds.stations)
+                        station_id: int = DatabaseConverter.update_station(
+                            station=sds.stations
+                        )
                         sds_id: int = DatabaseConverter.update_sds(sds=sds.results)
                         self.station_ids.append(station_id)
                         self.sds_ids.append(sds_id)
-                        print(f"💽 {date_str} :: Database updated. Station id: {station_id}. SDS id: {sds_id}")
+                        print(
+                            f"💽 {date_str} :: Database updated. Station id: {station_id}. SDS id: {sds_id}"
+                        )
 
                 else:
                     self.failed.append(sds.results)
@@ -198,5 +210,5 @@ class Convert(Search):
     def reset_database(self, reset_db: bool = False) -> Self:
         """Empty database. Use with caution."""
         if reset_db is True:
-            migrate(force = reset_db)
+            migrate(force=reset_db)
         return self

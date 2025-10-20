@@ -19,9 +19,9 @@ def fix_station(trace: Trace, station: str = None) -> str:
         return trace.stats.station
 
 
-def fix_channel(trace: Trace,
-                channel: str = None,
-                directory_structure: str = None) -> str:
+def fix_channel(
+    trace: Trace, channel: str = None, directory_structure: str = None
+) -> str:
     """Get name and fix channel name.
 
     Args:
@@ -35,44 +35,46 @@ def fix_channel(trace: Trace,
     if channel is not None:
         return channel
 
-    if directory_structure == 'sds':
+    if directory_structure == "sds":
         return trace.stats.channel
 
     if len(trace.stats.channel) == 3:
-        if 'EH' in trace.stats.channel:
+        if "EH" in trace.stats.channel:
             return trace.stats.channel
 
-        if 'HH' in trace.stats.channel:
+        if "HH" in trace.stats.channel:
             return trace.stats.channel
 
     # For Ijen
-    if directory_structure == 'ijen':
-        if 'BH' in trace.stats.channel:
-            return 'BH{}'.format(trace.stats.location)
-        return trace.stats.channel+trace.stats.location
+    if directory_structure == "ijen":
+        if "BH" in trace.stats.channel:
+            return "BH{}".format(trace.stats.location)
+        return trace.stats.channel + trace.stats.location
 
-    if 'Z' in trace.stats.location:
-        return 'EHZ'
-    if 'Z' in trace.stats.channel:
-        return 'EHZ'
-    if 'N' in trace.stats.channel:
-        return 'EHN'
-    if 'E' in trace.stats.channel:
-        return 'EHE'
+    if "Z" in trace.stats.location:
+        return "EHZ"
+    if "Z" in trace.stats.channel:
+        return "EHZ"
+    if "N" in trace.stats.channel:
+        return "EHN"
+    if "E" in trace.stats.channel:
+        return "EHE"
     # if self.structure_type == 'win_sinabung':
     #     stations = config['type']['win_sinabung']['stations']
     #     return stations[self.trace.stats.channel]['channel']
-    return 'EHZ'
+    return "EHZ"
 
 
 class NewTrace:
-    def __init__(self,
-                 trace: Trace,
-                 directory_structure: str = None,
-                 station: str = None,
-                 channel: str = None,
-                 network: str = 'VG',
-                 location: str = '00',):
+    def __init__(
+        self,
+        trace: Trace,
+        directory_structure: str = None,
+        station: str = None,
+        channel: str = None,
+        network: str = "VG",
+        location: str = "00",
+    ):
         """Set a new trace
 
         Args:
@@ -101,12 +103,12 @@ class NewTrace:
         """
         # Clipping amplitude
         # trace.data = trace.data.clip(-2e30, 2e30)
-        trace.data = np.where(trace.data == -2 ** 31, 0, trace.data)
+        trace.data = np.where(trace.data == -(2**31), 0, trace.data)
         trace.data = trace.data.astype(np.int32)
-        trace.stats['station'] = self.station
-        trace.stats['network'] = self.network
-        trace.stats['channel'] = self.channel
-        trace.stats['location'] = self.location
+        trace.stats["station"] = self.station
+        trace.stats["network"] = self.network
+        trace.stats["channel"] = self.channel
+        trace.stats["location"] = self.location
 
         return trace
 
