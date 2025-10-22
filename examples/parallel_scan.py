@@ -5,9 +5,11 @@ import numpy as np
 import time
 from datetime import timedelta
 
+start_date = "2025-07-16"
+end_date = "2025-08-23"
 
 def write_chunk_to_db(nslcs):
-    index, _nslcs = nslcs
+    index, _nslcs, sds_dir = nslcs
 
     start_time = time.time()
 
@@ -20,11 +22,11 @@ def write_chunk_to_db(nslcs):
             continue
 
         DatabaseConverter.rescan(
-            sds_directory='Z:\\SDS_PVMBG',
+            sds_directory=sds_dir,
             station=station,
             channel=channel,
-            start_date="2025-04-01",
-            end_date="2025-04-14",
+            start_date=start_date,
+            end_date=end_date,
         )
 
     execution_time = time.time() - start_time
@@ -36,13 +38,13 @@ def write_chunk_to_db(nslcs):
     }
 
 
-def parallel_write_to_sqlite(nslc_list, num_workers=8, chunk_size=8):
+def parallel_write_to_sqlite(sds_dir, nslc_list, num_workers=8, chunk_size=8):
 
     writing_start = time.time()
     total_rows = len(nslc_list)
 
     chunks = np.array_split(nslc_list, max(1, total_rows // chunk_size))
-    chunk_info = [(i, chunk) for i, chunk in enumerate(chunks)]
+    chunk_info = [(i, chunk, sds_dir) for i, chunk in enumerate(chunks)]
 
     rows_written = 0
     chunk_stats = []
@@ -100,16 +102,24 @@ def print_performance_report(performance):
 
 
 if __name__ == '__main__':
-    client = Client('Z:\\SDS_PVMBG')
+    clients = [
+        'Z:\\SDS_WB',
+        'X:\\SDS_WT',
+    ]
 
-    print('Get all nslc list...')
-    _nslc_list = client.get_all_nslc()
+    for _client in clients:
 
-    print("\nWriting data to SQLite using 10 cores...")
-    __performance = parallel_write_to_sqlite(
-        _nslc_list,
-        num_workers=10,  # Adjust based on your CPU cores
-        chunk_size=4  # Adjust based on your memory constraints
-    )
+        client = Client(_client)
 
-    print_performance_report(__performance)
+        print('Get all nslc list...')
+        _nslc_list = client.get_all_nslc()
+
+        print("\nWriting data to SQLite using 10 cores...")
+        __performance = parallel_write_to_sqlite(
+            _client,
+            _nslc_list,
+            num_workers=12,  # Adjust based on your CPU cores
+            chunk_size=4  # Adjust based on your memory constraints
+        )
+
+        print_performance_report(__performance)
