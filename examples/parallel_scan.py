@@ -5,6 +5,10 @@ import numpy as np
 import time
 from datetime import timedelta
 
+sds_dir = "Z:\\SDS_PVMBG"
+start_date = "2025-04-01"
+end_date = "2025-04-30"
+
 
 def write_chunk_to_db(nslcs):
     index, _nslcs = nslcs
@@ -14,25 +18,25 @@ def write_chunk_to_db(nslcs):
     for nslc in _nslcs:
         network, station, location, channel = nslc
 
-        if 'M' in channel:
+        if "M" in channel:
             continue
-        if 'S' in channel:
+        if "S" in channel:
             continue
 
         DatabaseConverter.rescan(
-            sds_directory='Z:\\SDS_PVMBG',
+            sds_directory=sds_dir,
             station=station,
             channel=channel,
-            start_date="2025-04-01",
-            end_date="2025-04-14",
+            start_date=start_date,
+            end_date=end_date,
         )
 
     execution_time = time.time() - start_time
 
     return {
-        'chunk_index': index,
-        'rows_written': len(_nslcs),
-        'execution_time': execution_time
+        "chunk_index": index,
+        "rows_written": len(_nslcs),
+        "execution_time": execution_time,
     }
 
 
@@ -49,22 +53,29 @@ def parallel_write_to_sqlite(nslc_list, num_workers=8, chunk_size=8):
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=num_workers) as executor:
         for result in executor.map(write_chunk_to_db, chunk_info):
-            rows_written += result['rows_written']
+            rows_written += result["rows_written"]
             chunk_stats.append(result)
-            print(f"Chunk {result['chunk_index']+1}/{len(chunks)} completed: {result['rows_written']} rows in {result['execution_time']:.2f} seconds")
-            print(f"Progress: {rows_written}/{total_rows} rows written ({rows_written/total_rows*100:.1f}%)")
+            print(
+                f"Chunk {result['chunk_index']+1}/{len(chunks)} "
+                f"completed: {result['rows_written']} rows in "
+                f"{result['execution_time']:.2f} seconds"
+            )
+            print(
+                f"Progress: {rows_written}/{total_rows} rows written "
+                f"({rows_written/total_rows*100:.1f}%)"
+            )
 
     writing_time = time.time() - writing_start
 
     # Calculate performance metrics
     _performance = {
-        'total_rows': total_rows,
-        'rows_written': rows_written,
-        'writing_time': writing_time,
-        'rows_per_second': rows_written / writing_time if writing_time > 0 else 0,
-        'chunk_stats': chunk_stats,
-        'num_workers': num_workers,
-        'chunk_size': chunk_size
+        "total_rows": total_rows,
+        "rows_written": rows_written,
+        "writing_time": writing_time,
+        "rows_per_second": rows_written / writing_time if writing_time > 0 else 0,
+        "chunk_stats": chunk_stats,
+        "num_workers": num_workers,
+        "chunk_size": chunk_size,
     }
 
     return _performance
@@ -85,31 +96,31 @@ def print_performance_report(performance):
     print("-" * 60)
     print(f"Overall throughput:       {performance['rows_per_second']:.2f} rows/second")
 
-    if performance['chunk_stats']:
+    if performance["chunk_stats"]:
         print("\nChunk Performance:")
         print("-" * 60)
         print(f"{'Chunk #':<10}{'Rows':<10}{'Time (s)':<15}{'Speed (rows/s)':<15}")
-        for stat in sorted(performance['chunk_stats'], key=lambda x: x['chunk_index']):
-            chunk_idx = stat['chunk_index'] + 1
-            rows = stat['rows_written']
-            exec_time = stat['execution_time']
+        for stat in sorted(performance["chunk_stats"], key=lambda x: x["chunk_index"]):
+            chunk_idx = stat["chunk_index"] + 1
+            rows = stat["rows_written"]
+            exec_time = stat["execution_time"]
             speed = rows / exec_time if exec_time > 0 else 0
             print(f"{chunk_idx:<10}{rows:<10}{exec_time:<15.2f}{speed:<15.2f}")
 
     print("=" * 60)
 
 
-if __name__ == '__main__':
-    client = Client('Z:\\SDS_PVMBG')
+if __name__ == "__main__":
+    client = Client(sds_dir)
 
-    print('Get all nslc list...')
+    print("Get all nslc list...")
     _nslc_list = client.get_all_nslc()
 
     print("\nWriting data to SQLite using 10 cores...")
     __performance = parallel_write_to_sqlite(
         _nslc_list,
         num_workers=10,  # Adjust based on your CPU cores
-        chunk_size=4  # Adjust based on your memory constraints
+        chunk_size=4,  # Adjust based on your memory constraints
     )
 
     print_performance_report(__performance)
