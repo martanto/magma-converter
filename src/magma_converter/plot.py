@@ -1,3 +1,4 @@
+import calendar
 import os
 from typing import TYPE_CHECKING, Any, Dict, List, Self, Tuple
 
@@ -19,6 +20,12 @@ if TYPE_CHECKING:
     from .sds import SDS
 
 sns.set_style("whitegrid")
+
+# Month abbreviations constant
+MONTH_NAMES = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"
+]
 
 
 class PlotSeismogram:
@@ -209,13 +216,11 @@ class PlotAvailability:
 
     @property
     def sds_list(self) -> List[Dict[str, Any]]:
-        """Get list of SDS from database
+        """Get list of SDS from database using pandas for efficient transformation.
 
         Returns:
             List[Dict[str, Any]]
         """
-        sds_list = []
-
         sds_dicts = Sds.select().where(Sds.nslc == self.nslc)
         _sds_list = [dict(sds_dict) for sds_dict in sds_dicts.dicts()]
 
@@ -224,23 +229,19 @@ class PlotAvailability:
                 f"⛔ No data for {self.nslc}. Check your station parameters."
             )
 
-        for sds in _sds_list:
-            _sds = {
-                "id": sds["id"],
-                "nslc": sds["nslc"],
-                "date": str(sds["date"]),
-                "start_time": str(sds["start_time"]),
-                "end_time": str(sds["end_time"]),
-                "completeness": float(sds["completeness"]),
-                "sampling_rate": float(sds["sampling_rate"]),
-                "file_location": sds["file_location"],
-                "file_size": sds["file_size"],
-                "created_at": str(sds["created_at"]),
-                "updated_at": str(sds["updated_at"]),
-            }
-            sds_list.append(_sds)
+        # Convert to DataFrame for efficient transformation
+        df = pd.DataFrame(_sds_list)
 
-        return sds_list
+        # Apply type conversions
+        df["date"] = df["date"].astype(str)
+        df["start_time"] = df["start_time"].astype(str)
+        df["end_time"] = df["end_time"].astype(str)
+        df["completeness"] = df["completeness"].astype(float)
+        df["sampling_rate"] = df["sampling_rate"].astype(float)
+        df["created_at"] = df["created_at"].astype(str)
+        df["updated_at"] = df["updated_at"].astype(str)
+
+        return df.to_dict("records")
 
     @property
     def figure(self) -> go.Figure:
@@ -284,6 +285,36 @@ class PlotAvailability:
 
         return axes
 
+    def _build_axis(
+        self, axis_type: str, value_key: str = None, value: Any = None
+    ) -> Dict[str, Dict[str, Any]]:
+        """Build axis configuration dictionary.
+
+        Args:
+            axis_type: Type of axis ('xaxis' or 'yaxis')
+            value_key: Key for the axis value (e.g., 'title', 'ticktext')
+            value: Value to set for the key, can be a list (one per year) or single value
+
+        Returns:
+            Dict[str, Dict[str, Any]]: Axis configuration
+        """
+        years = self.unique_years
+        axes = {}
+
+        for index, year in enumerate(years):
+            key = axis_type if index == 0 else f"{axis_type}{index + 1}"
+            axes[key] = {}
+
+            if value_key:
+                # If value is a list, use the same value for all years
+                # If value is callable, call it with year
+                if callable(value):
+                    axes[key][value_key] = value(year)
+                else:
+                    axes[key][value_key] = value
+
+        return axes
+
     @property
     def yaxis(self) -> Dict[str, Dict[str, str]]:
         """Set label for yaxis
@@ -291,15 +322,7 @@ class PlotAvailability:
         Returns:
             Dict[str, Dict[str, str]]
         """
-        years = self.unique_years
-        y_axes = {}
-
-        for index, year in enumerate(years):
-            key = "yaxis" if index == 0 else f"yaxis{index + 1}"
-            y_axes[key] = {}
-            y_axes[key]["title"] = f"{year}"
-
-        return y_axes
+        return self._build_axis("yaxis", "title", lambda year: f"{year}")
 
     @property
     def xaxis(self) -> Dict[str, Dict[str, str]]:
@@ -308,29 +331,7 @@ class PlotAvailability:
         Returns:
             Dict[str, Dict[str, str]]
         """
-        years = self.unique_years
-        ticktext = [
-            "Jan",
-            "Feb",
-            "Mar",
-            "Apr",
-            "May",
-            "Jun",
-            "Jul",
-            "Aug",
-            "Sept",
-            "Okt",
-            "Nov",
-            "Dec",
-        ]
-        x_axes = {}
-
-        for index, year in enumerate(years):
-            key = "xaxis" if index == 0 else f"xaxis{index + 1}"
-            x_axes[key] = {}
-            x_axes[key]["ticktext"] = ticktext
-
-        return x_axes
+        return self._build_axis("xaxis", "ticktext", MONTH_NAMES)
 
     def filter(self, start_date: str, end_date: str) -> Self:
         """Filter data by start and end dates.

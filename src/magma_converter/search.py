@@ -1,7 +1,9 @@
 import glob
 import os
+from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from typing import List, Tuple
+from functools import wraps
+from typing import Callable, List, Tuple
 
 from obspy import Stream, UTCDateTime, read
 from obspy.clients.filesystem.sds import Client
@@ -11,6 +13,268 @@ from .utilities import (
     trimming_trace,
     validate_directory_structure,
 )
+
+
+def handle_read_errors(func: Callable) -> Callable:
+    """Decorator for consistent error handling in format readers.
+
+    Args:
+        func: Function to wrap
+
+    Returns:
+        Wrapped function with error handling
+    """
+    @wraps(func)
+    def wrapper(self, date_str: str) -> Stream:
+        try:
+            return func(self, date_str)
+        except FileNotFoundError as e:
+            print(f"⛔ {date_str} :: Directory not found - {e}")
+            return Stream()
+        except (OSError, IOError) as e:
+            print(f"⛔ {date_str} :: File system error - {e}")
+            return Stream()
+        except Exception as e:
+            print(f"⛔ {date_str} :: Unexpected error in {func.__name__} - {e}")
+            return Stream()
+    return wrapper
+
+
+class FormatReader(ABC):
+    """Base class for seismic data format readers."""
+
+    def __init__(self, search_instance):
+        """Initialize format reader with search instance.
+
+        Args:
+            search_instance: Parent Search instance
+        """
+        self.search = search_instance
+
+    @abstractmethod
+    def read(self, date_str: str) -> Stream:
+        """Read seismic data for the given date.
+
+        Args:
+            date_str: Date string in yyyy-mm-dd format
+
+        Returns:
+            Stream object
+        """
+        pass
+
+
+class SacReader(FormatReader):
+    """Reader for SAC format data."""
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read SAC data structure."""
+        import warnings
+        warnings.filterwarnings("error")
+
+        channels = [self.search.channel]
+        if self.search.channel in ("*", None):
+            channels = ["E", "H", "B"]
+
+        _date_str = date_str.replace("-", "") + "*"
+        yyyy_mm = _date_str[0:6]
+        stream = Stream()
+
+        for channel in channels:
+            seismic_dir = os.path.join(
+                self.search.input_dir, yyyy_mm, _date_str, f"*.{channel}*"
+            )
+            seismic_files = glob.glob(seismic_dir)
+            if seismic_files:
+                _stream, error_files = self.search.read_from_list(seismic_files)
+                if error_files:
+                    print(
+                        f"⛔ {date_str} - SAC :: Cannot read {len(error_files)} file(s)"
+                    )
+                    for error_file in error_files:
+                        self.search.rename_error_file(error_file, channel=channel)
+                stream += _stream
+
+        return stream
+
+
+class SeisanReader(FormatReader):
+    """Reader for Seisan format data."""
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read Seisan data structure."""
+        import warnings
+        warnings.filterwarnings("error")
+
+        wildcard = f"{date_str}*"
+        seismic_dir = os.path.join(self.search.input_dir, wildcard)
+        seismic_files = glob.glob(seismic_dir)
+
+        if seismic_files:
+            stream, error_files = self.search.read_from_list(seismic_files)
+            if error_files:
+                print(
+                    f"⛔ {date_str} - Seisan :: Cannot read {len(error_files)} file(s)"
+                )
+                for error_file in error_files:
+                    self.search.rename_error_file(error_file)
+            return stream
+
+        return Stream()
+
+
+class DiengReader(FormatReader):
+    """Reader for Dieng format data with date-based format selection."""
+
+    # Date ranges for different formats: (start_date, end_date, format_type)
+    DATE_FORMAT_RANGES = [
+        ("2013-08-12", "2021-03-25", "sac"),
+        ("2021-03-26", "2023-10-15", "seisan"),
+        ("2023-10-16", "2024-08-15", "sac"),
+    ]
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read Dieng data structure with automatic format detection."""
+        current_date = datetime.strptime(date_str, "%Y-%m-%d")
+
+        # Find matching format for the date
+        for start_str, end_str, format_type in self.DATE_FORMAT_RANGES:
+            start_date = datetime.strptime(start_str, "%Y-%m-%d")
+            end_date = datetime.strptime(end_str, "%Y-%m-%d")
+            if start_date <= current_date <= end_date:
+                if format_type == "sac":
+                    return self.search.sac(date_str)
+                else:
+                    return self.search.seisan(date_str)
+
+        # Default to SAC format
+        return self.search.sac(date_str)
+
+
+class IjenReader(FormatReader):
+    """Reader for Ijen format data."""
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read Ijen seismic directory."""
+        stream = Stream()
+        current_day_obj = datetime.strptime(date_str, "%Y-%m-%d")
+        current_year = current_day_obj.strftime("%Y")
+        current_yyyymmdd = current_day_obj.strftime("%Y%m%d")
+
+        _seismic_dir = os.path.join(
+            self.search.input_dir, current_year, current_yyyymmdd
+        )
+
+        if os.path.exists(_seismic_dir):
+            seismic_dir = os.path.join(_seismic_dir, "*", f"{date_str}*")
+            seismic_files = glob.glob(seismic_dir)
+
+            if seismic_files:
+                stream, error_files = self.search.read_from_list(seismic_files)
+                if error_files:
+                    print(
+                        f"⛔ {date_str} - Ijen :: Cannot read {len(error_files)} file(s)"
+                    )
+                    for error_file in error_files:
+                        self.search.rename_error_file(error_file)
+
+        # Check for files from the next day (2350 files)
+        if stream.count() > 0:
+            next_day_obj = current_day_obj + timedelta(days=1)
+            next_day_year = next_day_obj.strftime("%Y")
+            next_day_yyyymmdd = next_day_obj.strftime("%Y%m%d")
+
+            _seismic_dir = os.path.join(
+                self.search.input_dir,
+                next_day_year,
+                next_day_yyyymmdd,
+                "*",
+                f"{date_str}-2350-*",
+            )
+            _seismic_files = glob.glob(_seismic_dir)
+
+            if _seismic_files:
+                _stream, _error_files = self.search.read_from_list(_seismic_files)
+                if _error_files:
+                    print(
+                        f"⛔ {date_str} - Ijen :: Cannot read {len(_error_files)} file(s)"
+                    )
+                    for error_file in _error_files:
+                        self.search.rename_error_file(error_file)
+                stream += _stream
+
+        return stream
+
+
+class IddsReader(FormatReader):
+    """Reader for IDDS format data."""
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read IDDS format data."""
+        date_obj = datetime.strptime(date_str, "%Y-%m-%d")
+        year = date_obj.strftime("%Y")
+        julian_day = date_obj.strftime("%j")
+
+        seismic_dir = os.path.join(
+            self.search.input_dir,
+            year,
+            "*",
+            self.search.station,
+            "*",
+            julian_day,
+            "*",
+        )
+        seismic_files = glob.glob(seismic_dir)
+
+        if seismic_files:
+            stream, error_files = self.search.read_from_list(seismic_files)
+            if error_files:
+                print(
+                    f"⛔ {date_str} - IDDS :: Cannot read {len(error_files)} file(s)"
+                )
+                for error_file in error_files:
+                    self.search.rename_error_file(error_file)
+            return stream
+
+        return Stream()
+
+
+class SdsReader(FormatReader):
+    """Reader for SDS format data."""
+
+    @handle_read_errors
+    def read(self, date_str: str) -> Stream:
+        """Read SDS data structure."""
+        start_time = UTCDateTime(f"{date_str}T00:00:00")
+        end_time = UTCDateTime(f"{date_str}T23:59:59")
+
+        client = Client(sds_root=self.search.input_dir)
+        stream = client.get_waveforms(
+            station=self.search.station,
+            channel=self.search.channel,
+            network=self.search.network,
+            location=self.search.location,
+            starttime=start_time,
+            endtime=end_time,
+        )
+
+        return stream if stream else Stream()
+
+
+# Format registry mapping directory structures to readers
+FORMAT_READERS = {
+    "sac": SacReader,
+    "seisan": SeisanReader,
+    "dieng": DiengReader,
+    "ijen": IjenReader,
+    "idds": IddsReader,
+    "sds": SdsReader,
+}
 
 
 class Search:
@@ -99,7 +363,8 @@ class Search:
                 temp_stream: Stream = read(seismic_file)
                 _stream = temp_stream.select(**self.select)
                 stream = stream + _stream
-            except:
+            except (OSError, IOError, ValueError, TypeError, RuntimeError) as e:
+                # Catch common file reading errors
                 error_files.append(seismic_file)
                 continue
         return stream, error_files
@@ -117,7 +382,8 @@ class Search:
         """
         start_time: UTCDateTime = UTCDateTime(date_str)
         end_time: UTCDateTime = UTCDateTime(f"{date_str}T23:59:59")
-        return trimming_trace(stream, start_time, end_time)
+        trimmed_stream, _ = trimming_trace(stream, start_time, end_time)
+        return trimmed_stream
 
     def sac(self, date_str: str) -> Stream:
         """Read SAC data structure.
@@ -360,48 +626,46 @@ class Search:
         return Stream()
 
     def search(self, date_str: str) -> Stream:
-        """Search seismic data structure.
+        """Search seismic data structure using Strategy Pattern.
 
         Args:
-            date_str (str): Date format in yyyy-mm-d
+            date_str (str): Date format in yyyy-mm-dd
 
         Returns:
             Stream: Stream object
         """
-        stream: Stream = Stream()
-        directory_structure: str = self.directory_structure.lower()
+        directory_structure = self.directory_structure.lower()
 
-        if directory_structure == "sds":
-            stream = self.sds(date_str)
-            return stream
+        # Find the appropriate format reader
+        reader_class = self._get_format_reader(directory_structure)
 
-        if (
-            directory_structure == "ijen"
-            or directory_structure in directory_structures_group["ijen"]
-        ):
-            stream = self.ijen(date_str)
+        if reader_class:
+            reader = reader_class(self)
+            stream = reader.read(date_str)
+            print(f"👍 {date_str} :: Total {stream.count()} traces found.")
+            return self.merged(stream, date_str)
 
-        if (
-            directory_structure == "dieng"
-            or directory_structure in directory_structures_group["dieng"]
-        ):
-            stream = self.dieng(date_str)
+        # Fallback for unknown formats
+        print(f"⚠️ Unknown directory structure: {directory_structure}")
+        return Stream()
 
-        if directory_structure == "idds" or directory_structure in ["idds"]:
-            stream = self.idds(date_str)
+    def _get_format_reader(self, directory_structure: str):
+        """Get the appropriate format reader class for the directory structure.
 
-        if (
-            directory_structure == "seisan"
-            or directory_structure in directory_structures_group["seisan"]
-        ):
-            stream = self.seisan(date_str)
+        Args:
+            directory_structure: Directory structure name
 
-        if (
-            directory_structure == "sac"
-            or directory_structure in directory_structures_group["sac"]
-        ):
-            stream = self.sac(date_str)
+        Returns:
+            FormatReader class or None
+        """
+        # Direct lookup in registry
+        if directory_structure in FORMAT_READERS:
+            return FORMAT_READERS[directory_structure]
 
-        print(f"👍 {date_str} :: Total {stream.count()} traces found.")
+        # Check directory structure groups
+        for format_name, reader_class in FORMAT_READERS.items():
+            if format_name in directory_structures_group:
+                if directory_structure in directory_structures_group[format_name]:
+                    return reader_class
 
-        return self.merged(stream, date_str)
+        return None

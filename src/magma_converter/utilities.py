@@ -199,36 +199,54 @@ def validate_dates(
 
 
 def trimming_trace(
-    stream: Stream, start_time: UTCDateTime, end_time: UTCDateTime
-) -> Stream:
-    """Trimm a stream of traces.
+    stream: Stream,
+    start_time: UTCDateTime,
+    end_time: UTCDateTime,
+    verbose: bool = True,
+) -> tuple[Stream, dict]:
+    """Trim a stream of traces and return statistics.
 
     Args:
         stream (Stream): Stream to trim.
         start_time (UTCDateTime): Start time of the date.
         end_time (UTCDateTime): End time of the date.
+        verbose (bool, optional): Print statistics. Defaults to True.
 
     Returns:
-        Stream: Trimmed stream.
+        tuple[Stream, dict]: Tuple of (trimmed_stream, stats_dict)
+            stats_dict contains:
+                - total_traces: Total number of traces before removal
+                - removed_traces: Number of bad traces removed
+                - remaining_traces: Number of traces remaining
+                - percentage: Percentage of remaining traces
     """
     total_traces = stream.count()
     stream = remove_trace(stream)
     remaining_traces = stream.count()
 
-    if remaining_traces == 0:
-        return stream
-
+    # Calculate statistics
     removed_traces = total_traces - remaining_traces
-    percentage = remaining_traces / total_traces * 100
+    percentage = (remaining_traces / total_traces * 100) if total_traces > 0 else 0
 
-    print(
-        f"🚮 {start_time.strftime('%Y-%m-%d')} :: {remaining_traces} remaining trace(s) "
-        f"({percentage:.2f}%). {removed_traces} BAD trace(s) removed"
-    )
+    stats_dict = {
+        "total_traces": total_traces,
+        "removed_traces": removed_traces,
+        "remaining_traces": remaining_traces,
+        "percentage": percentage,
+    }
+
+    if verbose and remaining_traces > 0:
+        print(
+            f"🚮 {start_time.strftime('%Y-%m-%d')} :: {remaining_traces} remaining trace(s) "
+            f"({percentage:.2f}%). {removed_traces} BAD trace(s) removed"
+        )
+
+    if remaining_traces == 0:
+        return stream, stats_dict
 
     stream.trim(starttime=start_time, endtime=end_time, nearest_sample=False)
     stream.merge(fill_value=0)
-    return stream
+    return stream, stats_dict
 
 
 def remove_trace(stream: Stream) -> Stream:

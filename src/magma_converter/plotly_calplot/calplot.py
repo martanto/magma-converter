@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date
 from typing import Any, Dict, Optional, Union
 
@@ -11,6 +12,31 @@ from .single_year_calplot import year_calplot
 from .utils import fill_empty_with_zeros, validate_date_column
 
 
+@dataclass
+class CalplotConfig:
+    """Configuration for calendar plot appearance and behavior."""
+
+    dark_theme: bool = False
+    month_lines: bool = True
+    month_lines_width: int = 1
+    month_lines_color: str = "#9e9e9e"
+    gap: int = 1
+    years_title: bool = False
+    colorscale: str = "greens"
+    title: str = ""
+    total_height: Union[int, None] = None
+    space_between_plots: float = 0.08
+    showscale: bool = False
+    text: Optional[str] = None
+    years_as_columns: bool = False
+    cmap_min: Optional[float] = None
+    cmap_max: Optional[float] = None
+    start_month: int = 1
+    end_month: int = 12
+    date_fmt: str = "%Y-%m-%d"
+    name: str = "y"
+
+
 def _get_subplot_layout(**kwargs: Any) -> go.Layout:
     """
     Combines the default subplot layout with the customized parameters
@@ -18,9 +44,6 @@ def _get_subplot_layout(**kwargs: Any) -> go.Layout:
     dark_theme: bool = kwargs.pop("dark_theme", False)
     yaxis: Dict[str, Any] = kwargs.pop("yaxis", {})
     xaxis: Dict[str, Any] = kwargs.pop("xaxis", {})
-
-    def _dt(b: Any, a: Any) -> Any:
-        return a if dark_theme else b
 
     return go.Layout(
         **{
@@ -39,9 +62,9 @@ def _get_subplot_layout(**kwargs: Any) -> go.Layout:
                 "tickmode": "array",
                 **xaxis,
             },
-            "font": {"size": 10, "color": _dt("#9e9e9e", "#fff")},
-            "plot_bgcolor": _dt("#fff", "#333"),
-            "paper_bgcolor": _dt(None, "#333"),
+            "font": {"size": 10, "color": "#fff" if dark_theme else "#9e9e9e"},
+            "plot_bgcolor": "#333" if dark_theme else "#fff",
+            "paper_bgcolor": "#333" if dark_theme else None,
             "margin": {"t": 20, "b": 20},
             "showlegend": False,
             **kwargs,
@@ -53,25 +76,27 @@ def calplot(
     data: DataFrame,
     x: str,
     y: str,
-    name: str = "y",
-    dark_theme: bool = False,
-    month_lines_width: int = 1,
-    month_lines_color: str = "#9e9e9e",
-    gap: int = 1,
-    years_title: bool = False,
-    colorscale: str = "greens",
-    title: str = "",
-    month_lines: bool = True,
+    config: Optional[CalplotConfig] = None,
+    # Legacy parameters for backward compatibility
+    name: str = None,
+    dark_theme: bool = None,
+    month_lines_width: int = None,
+    month_lines_color: str = None,
+    gap: int = None,
+    years_title: bool = None,
+    colorscale: str = None,
+    title: str = None,
+    month_lines: bool = None,
     total_height: Union[int, None] = None,
-    space_between_plots: float = 0.08,
-    showscale: bool = False,
+    space_between_plots: float = None,
+    showscale: bool = None,
     text: Optional[str] = None,
-    years_as_columns: bool = False,
+    years_as_columns: bool = None,
     cmap_min: Optional[float] = None,
     cmap_max: Optional[float] = None,
-    start_month: int = 1,
-    end_month: int = 12,
-    date_fmt: str = "%Y-%m-%d",
+    start_month: int = None,
+    end_month: int = None,
+    date_fmt: str = None,
 ) -> go.Figure:
     """
     Yearly Calendar Heatmap
@@ -88,81 +113,48 @@ def calplot(
     y : str
         The name of the value column in data
 
-    dark_theme : bool = False
-        Option for creating a dark themed plot
+    config : CalplotConfig = None
+        Configuration object for plot appearance. If None, individual parameters
+        will be used to create a config object.
 
-    month_lines: bool = True
-        if true will plot a separation line between
-        each month in the calendar
-
-    month_lines_width : int = 1
-        if month_lines this option controls the width of
-        the line between each month in the calendar
-
-    month_lines_color : str = "#9e9e9e"
-        if month_lines this option controls the color of
-        the line between each month in the calendar
-
-    gap : int = 1
-        controls the gap bewteen daily squares
-
-    years_title : bool = False
-        if true will add a title for each subplot with the
-        correspondent year
-
-    colorscale : str = "greens"
-        controls the colorscale for the calendar, works
-        with all the standard Plotly Colorscales and also
-        supports custom colorscales made by the user
-
-    title : str = ""
-        title of the plot
-
-    total_height : int = None
-        if provided a value, will force the plot to have a specific
-        height, otherwise the total height will be calculated
-        according to the amount of years in data
-
-    space_between_plots : float = 0.08
-        controls the vertical space between the plots
-
-    showscale : bool = False
-        if True, a color legend will be created.
-        Thanks to @ghhar98!
-
-    text : Optional[str] = None
-        The name of the column in data to include in hovertext.
-
-    years_as_columns : bool = False
-        if True will plot all years in a single line
-
-    cmap_min : float = None
-        colomap min, defaults to min value of the data
-
-    cmap_max : float = None
-        colomap max, defaults to max value of the data
-
-    start_month : int = 1
-        starting month range to plot, defaults to 1 (January)
-
-    end_month : int = 12
-        ending month range to plot, defaults to 12 (December)
-
-    date_fmt : str = "%Y-%m-%d"
-        date format for the date column in data, defaults to "%Y-%m-%d"
-        If the date column is already in datetime format, this parameter
-        will be ignored.
+    Legacy parameters (for backward compatibility):
+        All individual parameters are supported for backward compatibility.
+        If config is provided, it takes precedence over individual parameters.
     """
-    data[x] = validate_date_column(data[x], date_fmt)
+    # Create config from individual parameters if not provided
+    if config is None:
+        config = CalplotConfig(
+            name=name if name is not None else "y",
+            dark_theme=dark_theme if dark_theme is not None else False,
+            month_lines_width=month_lines_width if month_lines_width is not None else 1,
+            month_lines_color=month_lines_color if month_lines_color is not None else "#9e9e9e",
+            gap=gap if gap is not None else 1,
+            years_title=years_title if years_title is not None else False,
+            colorscale=colorscale if colorscale is not None else "greens",
+            title=title if title is not None else "",
+            month_lines=month_lines if month_lines is not None else True,
+            total_height=total_height,
+            space_between_plots=space_between_plots if space_between_plots is not None else 0.08,
+            showscale=showscale if showscale is not None else False,
+            text=text,
+            years_as_columns=years_as_columns if years_as_columns is not None else False,
+            cmap_min=cmap_min,
+            cmap_max=cmap_max,
+            start_month=start_month if start_month is not None else 1,
+            end_month=end_month if end_month is not None else 12,
+            date_fmt=date_fmt if date_fmt is not None else "%Y-%m-%d",
+        )
+
+    data[x] = validate_date_column(data[x], config.date_fmt)
     unique_years = data[x].dt.year.unique()
     unique_years_amount = len(unique_years)
-    if years_title:
+    if config.years_title:
         subplot_titles = unique_years.astype(str)
     else:
         subplot_titles = None
 
     # single row calplot logic
-    if years_as_columns:
+    if config.years_as_columns:
         rows = 1
         cols = unique_years_amount
     else:
@@ -170,61 +162,61 @@ def calplot(
         cols = 1
 
     # if single row calplot, the height can be constant
-    if total_height is None:
-        if years_as_columns:
-            total_height = 150
+    if config.total_height is None:
+        if config.years_as_columns:
+            config.total_height = 150
         else:
-            total_height = 150 * unique_years_amount
+            config.total_height = 150 * unique_years_amount
 
     fig = make_subplots(
         rows=rows,
         cols=cols,
         subplot_titles=subplot_titles,
-        vertical_spacing=space_between_plots,
+        vertical_spacing=config.space_between_plots,
     )
 
     # getting cmap_min and cmap_max
-    if cmap_min is None:
-        cmap_min = data[y].min()
+    if config.cmap_min is None:
+        config.cmap_min = data[y].min()
 
-    if cmap_max is None:
-        cmap_max = data[y].max()
+    if config.cmap_max is None:
+        config.cmap_max = data[y].max()
 
     data = data[
-        data[x].dt.month.isin(np.arange(start_month, end_month + 1, 1).tolist())
+        data[x].dt.month.isin(np.arange(config.start_month, config.end_month + 1, 1).tolist())
     ]
 
     for i, year in enumerate(unique_years):
         selected_year_data = data.loc[data[x].dt.year == year]
         selected_year_data = fill_empty_with_zeros(
-            selected_year_data, x, year, start_month, end_month
+            selected_year_data, x, year, config.start_month, config.end_month
         )
 
         year_calplot(
             selected_year_data,
             x,
             y,
-            name=name,
-            month_lines=month_lines,
-            month_lines_width=month_lines_width,
-            month_lines_color=month_lines_color,
-            colorscale=colorscale,
+            name=config.name,
+            month_lines=config.month_lines,
+            month_lines_width=config.month_lines_width,
+            month_lines_color=config.month_lines_color,
+            colorscale=config.colorscale,
             year=year,
             fig=fig,
-            dark_theme=dark_theme,
-            gap=gap,
-            title=title,
+            dark_theme=config.dark_theme,
+            gap=config.gap,
+            title=config.title,
             row=i,
-            total_height=total_height,
-            text=None if text is None else selected_year_data[text].tolist(),
-            text_name=text,
-            years_as_columns=years_as_columns,
-            start_month=start_month,
-            end_month=end_month,
+            total_height=config.total_height,
+            text=None if config.text is None else selected_year_data[config.text].tolist(),
+            text_name=config.text,
+            years_as_columns=config.years_as_columns,
+            start_month=config.start_month,
+            end_month=config.end_month,
         )
 
-    fig = apply_general_colorscaling(fig, cmap_min, cmap_max)
-    if showscale:
+    fig = apply_general_colorscaling(fig, config.cmap_min, config.cmap_max)
+    if config.showscale:
         fig = showscale_of_heatmaps(fig)
 
     return fig

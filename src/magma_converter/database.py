@@ -1,15 +1,47 @@
 import datetime
 import os
 import time
-from typing import Any, List, Self
+from functools import wraps
+from typing import Any, Callable, List, Self
 
 import numpy as np
 import pandas as pd
 from magma_database import Sds, Station, Volcano
 from magma_database.database import db
-from obspy import Trace, read
+from obspy import Stream, Trace, read
 from obspy.clients.filesystem.sds import Client
 from tqdm.notebook import tqdm
+
+
+def retry_on_db_error(attempts: int = 10, delay: int = 30) -> Callable:
+    """Decorator to retry database operations on failure.
+
+    Args:
+        attempts: Maximum number of retry attempts
+        delay: Delay in seconds between retries
+
+    Returns:
+        Decorator function
+    """
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            for attempt in range(attempts):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == attempts - 1:
+                        raise ValueError(
+                            f"Failed to connect to database after {attempts} attempts."
+                        ) from e
+                    print(
+                        f"Failed to connect to database. Attempt {attempt + 1}/{attempts}. "
+                        f"Retry in {delay}s."
+                    )
+                    time.sleep(delay)
+            return None
+        return wrapper
+    return decorator
 
 
 class DatabaseConverter:
@@ -41,6 +73,165 @@ class DatabaseConverter:
         if Volcano.select().count() == 0:
             Volcano.fill_database()
         db.close()
+
+    @staticmethod
+    def _build_file_path(
+        sds_directory: str,
+        network: str,
+        station: str,
+        location: str,
+        channel: str,
+        year: str,
+        julian_day: str,
+    ) -> tuple[str, str]:
+        """Build SDS file path and relative path.
+
+        Args:
+            sds_directory: Root SDS directory
+            network: Network code
+            station: Station code
+            location: Location code
+            channel: Channel code
+            year: Year string
+            julian_day: Julian day string
+
+        Returns:
+            Tuple of (file_location, relative_path)
+        """
+        filename = f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
+        relative_path = os.path.join(year, network, station, f"{channel}.D", filename)
+        file_location = os.path.join(sds_directory, relative_path)
+        return file_location, relative_path
+
+    @staticmethod
+    def _read_sds_file(
+        file_location: str, quick_scan: bool = False, verbose: bool = False
+    ) -> Stream | None:
+        """Read SDS file and return stream.
+
+        Args:
+            file_location: Full path to SDS file
+            quick_scan: If True, read header only
+            verbose: Print verbose output
+
+        Returns:
+            Stream object or None if read fails
+        """
+        try:
+            stream = read(file_location, headonly=quick_scan)
+            if not quick_scan and len(stream) > 1:
+                stream = stream.merge(fill_value=0)
+            return stream
+        except Exception as e:
+            if verbose:
+                print(f"{e} : {file_location}")
+            return None
+
+    @staticmethod
+    def _calculate_completeness(
+        stream: Stream, quick_scan: bool = False
+    ) -> tuple[Trace, float]:
+        """Calculate data completeness percentage.
+
+        Args:
+            stream: ObsPy Stream object
+            quick_scan: If True, count all samples; if False, count non-zero samples
+
+        Returns:
+            Tuple of (trace, completeness_percentage)
+        """
+        trace = stream[0]
+        total_sample_per_day = trace.stats.sampling_rate * 60 * 60 * 24
+
+        if quick_scan:
+            npts = sum(_tr.stats.npts for _tr in stream)
+        else:
+            npts = np.count_nonzero(trace.data)
+
+        completeness = (npts / total_sample_per_day) * 100
+        return trace, completeness
+
+    @staticmethod
+    def _validate_completeness(
+        completeness: float,
+        trace: Trace,
+        file_location: str,
+        verbose: bool = False,
+    ) -> float:
+        """Validate and fix completeness if it exceeds 100%.
+
+        Args:
+            completeness: Initial completeness percentage
+            trace: Trace object
+            file_location: Path to file for re-reading
+            verbose: Print verbose output
+
+        Returns:
+            Validated completeness percentage
+        """
+        if completeness <= 100:
+            return completeness
+
+        if verbose:
+            print(
+                f"⚠️ {trace.id} :: Completeness is {completeness}%. Trying to fix it."
+            )
+
+        stream = read(file_location)
+        stream = stream.merge(fill_value=0)
+        trace = stream[0]
+        total_sample_per_day = trace.stats.sampling_rate * 60 * 60 * 24
+        new_completeness = (np.count_nonzero(trace.data) / total_sample_per_day) * 100
+
+        if verbose:
+            print(f"⚠️ {trace.id} :: New completeness: {new_completeness:.2f}%.")
+
+        return new_completeness
+
+    @staticmethod
+    def _build_sds_dict(
+        trace: Trace,
+        date_str: str,
+        completeness: float,
+        file_location: str,
+        relative_path: str,
+    ) -> dict[str, Any]:
+        """Build SDS result dictionary.
+
+        Args:
+            trace: Trace object
+            date_str: Date string
+            completeness: Completeness percentage
+            file_location: Full file path
+            relative_path: Relative file path
+
+        Returns:
+            Dictionary with SDS information
+        """
+        return {
+            "nslc": trace.id,
+            "date": date_str,
+            "start_time": trace.stats.starttime.strftime("%Y-%m-%d %H:%M:%S"),
+            "end_time": trace.stats.endtime.strftime("%Y-%m-%d %H:%M:%S"),
+            "completeness": completeness,
+            "sampling_rate": trace.stats.sampling_rate,
+            "file_location": file_location,
+            "relative_path": relative_path,
+            "file_size": os.stat(file_location).st_size,
+        }
+
+    @staticmethod
+    @retry_on_db_error(attempts=10, delay=30)
+    def _save_to_database(sds: dict[str, Any]) -> int:
+        """Save SDS record to database with retry logic.
+
+        Args:
+            sds: SDS dictionary to save
+
+        Returns:
+            Database record ID
+        """
+        return DatabaseConverter.update_sds(sds=sds)
 
     @staticmethod
     def rescan_all_stations(
@@ -102,7 +293,7 @@ class DatabaseConverter:
         quick_scan: bool = False,
         verbose: bool = False,
     ) -> List[dict[str, Any]]:
-        """Rescan SDS directory an update database.
+        """Rescan SDS directory and update database.
 
         Args:
             sds_directory (str): SDS directory.
@@ -112,7 +303,7 @@ class DatabaseConverter:
             end_date (str): End date.
             network (str, optional): Network name.
             location (str, optional): Location name.
-            quick_scan (bool, optional): Scan data availability without validate zero data. Defaults to False.:
+            quick_scan (bool, optional): Scan data availability without validate zero data. Defaults to False.
             verbose (bool, optional): Print detailed information. Default False.
 
         Returns:
@@ -131,167 +322,126 @@ class DatabaseConverter:
               'file_size': 1024, # In byte
               }
         """
-
         sds_results: List[dict[str, Any]] = []
-
         dates: pd.DatetimeIndex = pd.date_range(start_date, end_date, freq="D")
-
         nslc: str = f"{network}.{station}.{location}.{channel}"
 
-        __station: dict[str, Any] = {
+        # Initialize database and station
+        DatabaseConverter.check_tables()
+        station_dict = {
             "nslc": nslc,
             "network": network,
             "station": station,
             "channel": channel,
             "location": location,
         }
+        station_id = DatabaseConverter.update_station(station=station_dict)
 
-        DatabaseConverter.check_tables()
-
-        station_id = DatabaseConverter.update_station(station=__station)
-
-        if verbose is True:
+        if verbose:
             print(f"📌 Station {nslc} updated : id={station_id}")
 
+        # Process each date
         for date_obj in dates:
             year = date_obj.strftime("%Y")
             julian_day = date_obj.strftime("%j")
             date_str = date_obj.strftime("%Y-%m-%d")
 
-            filename: str = (
-                f"{network}.{station}.{location}.{channel}.D.{year}.{julian_day}"
+            # Build file path
+            file_location, relative_path = DatabaseConverter._build_file_path(
+                sds_directory, network, station, location, channel, year, julian_day
             )
-            relative_path: str = os.path.join(
-                year, network, station, f"{channel}.D", filename
-            )
-            file_location: str = os.path.join(sds_directory, relative_path)
 
-            if os.path.exists(file_location):
-                try:
-                    stream = read(file_location, headonly=quick_scan)
-                    if quick_scan is False and len(stream) > 1:
-                        stream = stream.merge(fill_value=0)
-                except Exception as e:
-                    if verbose is True:
-                        print(f"{e} : {file_location}")
-                else:
-                    npts = 0
-                    trace: Trace = stream[0]
-                    total_sample_per_day = trace.stats.sampling_rate * 60 * 60 * 24
-
-                    if quick_scan is True:
-                        for _tr in stream:
-                            npts = _tr.stats.npts + npts
-                    else:
-                        npts = np.count_nonzero(trace.data)
-
-                    completeness: float = (npts / total_sample_per_day) * 100
-
-                    # Validate npts when completeness is more than 100%
-                    if completeness > 100:
-                        if verbose is True:
-                            print(
-                                f"⚠️ {trace.id} :: Completeness is {completeness}%. Trying to fix it."
-                            )
-                        stream = read(file_location)
-                        stream = stream.merge(fill_value=0)
-                        trace = stream[0]
-                        completeness: float = (
-                            np.count_nonzero(trace.data) / total_sample_per_day
-                        ) * 100
-                        if verbose is True:
-                            print(
-                                f"⚠️ {trace.id} :: New completeness: {completeness:.2f}%."
-                            )
-
-                    __sds: dict[str, Any] = {
-                        "nslc": trace.id,
-                        "date": date_str,
-                        "start_time": trace.stats.starttime.strftime(
-                            "%Y-%m-%d %H:%M:%S"
-                        ),
-                        "end_time": trace.stats.endtime.strftime("%Y-%m-%d %H:%M:%S"),
-                        "completeness": completeness,
-                        "sampling_rate": trace.stats.sampling_rate,
-                        "file_location": file_location,
-                        "relative_path": relative_path,
-                        "file_size": os.stat(file_location).st_size,
-                    }
-
-                    retries = 0
-                    while retries <= 9:
-                        try:
-                            __sds["id"] = DatabaseConverter.update_sds(sds=__sds)
-                            sds_results.append(__sds)
-                            if verbose is True:
-                                print(
-                                    f"✅ {date_str} :: {nslc} {completeness}% ➡️ {file_location}"
-                                )
-                        except Exception as e:
-                            if retries == 9:
-                                ValueError(
-                                    f"❌ Failed to connect to database. After 10 attempts."
-                                )
-
-                            print(
-                                f"❌ Failed to connect to database. Attempt no {retries + 1}. Retry in 30s."
-                            )
-                            time.sleep(30)
-                            retries += 1
-                        else:
-                            retries = 10
-
-            else:
-                if verbose is True:
+            # Check if file exists
+            if not os.path.exists(file_location):
+                if verbose:
                     print(f"⛔ {date_str} :: {nslc} Not exists ➡️ {file_location}")
+                continue
+
+            # Read and process file
+            stream = DatabaseConverter._read_sds_file(file_location, quick_scan, verbose)
+            if stream is None:
+                continue
+
+            # Calculate completeness
+            trace, completeness = DatabaseConverter._calculate_completeness(
+                stream, quick_scan
+            )
+
+            # Validate completeness
+            completeness = DatabaseConverter._validate_completeness(
+                completeness, trace, file_location, verbose
+            )
+
+            # Build SDS dictionary
+            sds_dict = DatabaseConverter._build_sds_dict(
+                trace, date_str, completeness, file_location, relative_path
+            )
+
+            # Save to database with retry logic
+            try:
+                sds_dict["id"] = DatabaseConverter._save_to_database(sds_dict)
+                sds_results.append(sds_dict)
+                if verbose:
+                    print(
+                        f"✅ {date_str} :: {nslc} {completeness:.2f}% ➡️ {file_location}"
+                    )
+            except ValueError as e:
+                print(f"❌ {e}")
 
         return sds_results
 
     @property
     def stations(self) -> List[dict[str, Any]]:
-        _nslc: List[str] = []
-        _stations: List[dict[str, Any]] = []
+        """Extract unique stations from sds_results using pandas.
 
-        for result in self.sds_results:
-            nslc = result["nslc"]
+        Returns:
+            List of unique station dictionaries
+        """
+        if not self.sds_results:
+            return []
 
-            if nslc not in _nslc:
-                network, station, channel, location = nslc.split(".")
-                __stations: dict[str, Any] = {
-                    "nslc": result["nslc"],
-                    "network": network,
-                    "station": station,
-                    "channel": channel,
-                    "location": location,
-                }
-                _nslc.append(nslc)
-                _stations.append(__stations)
+        # Convert to DataFrame for efficient processing
+        df = pd.DataFrame(self.sds_results)
 
-        return _stations
+        # Get unique NSLCs
+        unique_nslc = df[["nslc"]].drop_duplicates()
+
+        # Split NSLC into components
+        nslc_split = unique_nslc["nslc"].str.split(".", expand=True)
+        nslc_split.columns = ["network", "station", "location", "channel"]
+
+        # Combine with original NSLC
+        stations_df = pd.concat([unique_nslc.reset_index(drop=True), nslc_split], axis=1)
+
+        return stations_df.to_dict("records")
 
     @property
     def sds(self) -> List[dict[str, Any]]:
-        """Map sds results to list of dict (collection)
+        """Map sds results to list of dict (collection) using pandas.
 
         Returns:
             List[dict[str, Any]]
         """
-        _sds: List[dict[str, Any]] = []
+        if not self.sds_results:
+            return []
 
-        for result in self.sds_results:
-            __sds: dict[str, Any] = {
-                "nslc": result["nslc"],
-                "date": result["date"],
-                "start_time": result["start_time"],
-                "end_time": result["end_time"],
-                "completeness": result["completeness"],
-                "sampling_rate": result["sampling_rate"],
-                "file_location": result["file_location"],
-                "file_size": result["file_size"],
-            }
-            _sds.append(__sds)
+        # Convert to DataFrame and select required columns
+        df = pd.DataFrame(self.sds_results)
+        columns = [
+            "nslc",
+            "date",
+            "start_time",
+            "end_time",
+            "completeness",
+            "sampling_rate",
+            "file_location",
+            "file_size",
+        ]
 
-        return _sds
+        # Filter to only include existing columns
+        available_columns = [col for col in columns if col in df.columns]
+
+        return df[available_columns].to_dict("records")
 
     @staticmethod
     def update_station(station: dict[str, Any]) -> int:
