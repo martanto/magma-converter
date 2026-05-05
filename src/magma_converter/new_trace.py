@@ -45,11 +45,21 @@ def fix_channel(
         if "HH" in trace.stats.channel:
             return trace.stats.channel
 
+        if "BH" in trace.stats.channel:
+            return trace.stats.channel
+
     # For Ijen
     if directory_structure == "ijen":
         if "BH" in trace.stats.channel:
             return "BH{}".format(trace.stats.location)
         return trace.stats.channel + trace.stats.location
+
+    if trace.stats.location in ["Z", "N", "E"]:
+        if "BH" in trace.stats.channel:
+            return f"{trace.stats.channel}{trace.stats.location}"
+
+        if "EH" in trace.stats.channel:
+            return f"{trace.stats.channel}{trace.stats.location}"
 
     if "Z" in trace.stats.location:
         return "EHZ"
@@ -103,7 +113,7 @@ class NewTrace:
         """
         # Clipping amplitude
         # trace.data = trace.data.clip(-2e30, 2e30)
-        trace.data = np.where(trace.data == -(2**31), 0, trace.data)
+        trace.data = np.where(trace.data == -(2 ** 31), 0, trace.data)
         trace.data = trace.data.astype(np.int32)
         trace.stats["station"] = self.station
         trace.stats["network"] = self.network
